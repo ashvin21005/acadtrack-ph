@@ -1,4 +1,8 @@
-import { AttendanceCheck, AttendanceWeek } from "./Attendance";
+import {
+  AttendanceCheck,
+  AttendanceSubject,
+  AttendanceWeek,
+} from "./Attendance";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import {
@@ -161,11 +165,17 @@ export function Today() {
       <>
         {schedule.map((r) => (
           <div className="entry" key={r.id}>
-            <small>{a.time(r.start)}</small>
-            {r.kind === "class" ? a.tag(r.code) : r.title}
-            <span className="grow">{r.room}</span>
-            {r.kind === "class" && (
-              <AttendanceCheck meeting={r} date={today} compact />
+            {r.kind === "class" ? (
+              <>
+                <AttendanceSubject meeting={r} />
+                <AttendanceCheck meeting={r} date={today} compact />
+              </>
+            ) : (
+              <>
+                <small>{a.time(r.start)}</small>
+                {r.title}
+                <span className="grow">{r.room}</span>
+              </>
             )}
           </div>
         ))}

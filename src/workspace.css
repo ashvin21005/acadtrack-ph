@@ -858,3 +858,11 @@ body:has(dialog[open]) {
 .layout .roll-check input[type=checkbox] {width:23px;height:23px;margin:0;flex:none}
 .layout .roll-check:has(:checked) {font-weight:700}
 .layout .roll-check:has(:disabled) {opacity:.6;cursor:default}
+.layout .attendance-subject strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-bottom: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

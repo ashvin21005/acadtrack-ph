@@ -1,4 +1,4 @@
-import { AttendanceWeek } from "./Attendance";
+import { AttendanceWeek, subjectName } from "./Attendance";
 import { useState } from "react";
 import {
   BarChart,
@@ -108,7 +108,7 @@ export function Progress() {
   const data = by[type],
     fields =
       type === "Attendance"
-        ? ["date", "code", "status", "notes"]
+        ? ["date", "code", "subject", "status", "notes"]
         : type === "Study time"
           ? ["date", "title", "code", "minutes"]
           : [
@@ -141,7 +141,9 @@ export function Progress() {
         <select onChange={(e) => C(e.target.value)}>
           <option value="">All subjects</option>
           {classes.map((c) => (
-            <option key={c.id}>{c.code}</option>
+            <option key={c.id} value={c.code}>
+              {c.code} · {c.title}
+            </option>
           ))}
         </select>
         {[7, 30].map((n) => (
@@ -237,7 +239,7 @@ export function Progress() {
           </p>
           {abs.map((c) => (
             <p key={c.id} className="red">
-              {c.code} reached your absence threshold.
+              {c.title} ({c.code}) reached your absence threshold.
             </p>
           ))}
         </section>
@@ -286,7 +288,21 @@ export function Progress() {
               key={t}
               onClick={() =>
                 import("./reports")
-                  .then((m) => m.report(type, t, fields, data, start, end))
+                  .then((m) =>
+                    m.report(
+                      type,
+                      t,
+                      fields,
+                      type === "Attendance"
+                        ? data.map((r) => ({
+                            ...r,
+                            subject: subjectName(classes, r.code),
+                          }))
+                        : data,
+                      start,
+                      end,
+                    ),
+                  )
                   .catch((e) => a.message(e.message))
               }
             >
@@ -309,7 +325,11 @@ export function Progress() {
               {data.map((r) => (
                 <tr key={r.id}>
                   {fields.map((f) => (
-                    <td key={f}>{String(r[f] ?? "—")}</td>
+                    <td key={f}>
+                      {f === "subject"
+                        ? subjectName(classes, r.code) || "—"
+                        : String(r[f] ?? "—")}
+                    </td>
                   ))}
                   <td>
                     <button onClick={() => a.open(r.kind, r)}>Edit</button>

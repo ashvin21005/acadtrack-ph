@@ -2,6 +2,27 @@ import { useState } from "react";
 import { useApp, shift, fmt, day, days, type Row } from "./model";
 import { scheduledClasses, togglePresent } from "./attendanceRules";
 
+export function subjectName(classes: Row[], code: string): string {
+  return classes.find((c) => c.code === code)?.title?.trim() || "";
+}
+
+export function AttendanceSubject({ meeting }: { meeting: Row }) {
+  const a = useApp();
+  return (
+    <div className="grow attendance-subject">
+      <strong>{subjectName(a.classes, meeting.code)}</strong>
+      <div>
+        {a.tag(meeting.code)}{" "}
+        <small>
+          {a.time(meeting.start)}
+          {meeting.type === "Makeup" ? " · Makeup" : ""}
+          {meeting.room ? " · " + meeting.room : ""}
+        </small>
+      </div>
+    </div>
+  );
+}
+
 export function AttendanceCheck({
   meeting,
   date,
@@ -19,7 +40,9 @@ export function AttendanceCheck({
   const status = record?.status || "Unrecorded",
     present = status === "Present";
   const locked = a.term.archived || date > a.today;
-  const label = code + " · " + date;
+  const label = [code, subjectName(a.classes, code), date]
+    .filter(Boolean)
+    .join(" · ");
   async function toggle() {
     if (locked || a.saving) return;
     try {
@@ -134,13 +157,7 @@ export function AttendanceWeek({
           </strong>
           {items.map((r) => (
             <div className="entry" key={r.code}>
-              <div className="grow">
-                {a.tag(r.code)}{" "}
-                <small>
-                  {a.time(r.start)}
-                  {r.type === "Makeup" ? " · Makeup" : ""}
-                </small>
-              </div>
+              <AttendanceSubject meeting={r} />
               <AttendanceCheck meeting={r} date={d} />
             </div>
           ))}
