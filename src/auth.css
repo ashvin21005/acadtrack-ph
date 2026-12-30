@@ -1,0 +1,286 @@
+.access {
+  background: #f3f6f1;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(20px, 4vw, 70px);
+  color: #152f28;
+}
+.access-panel {
+  display: grid;
+  grid-template-columns: 49% 51%;
+  width: min(100%, 1090px);
+  background: white;
+  border: 1px solid #dce6df;
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow:
+    0 20px 60px #143f3010,
+    0 4px 12px #143f3005;
+}
+.access-campus {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(#d4ecdb, #ecf4dc 72%);
+  padding: clamp(28px, 3.4vw, 52px);
+  min-height: clamp(580px, 55vw, 660px);
+  color: #103f33;
+}
+.access-logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 21px;
+  letter-spacing: -1px;
+  font-weight: 760;
+}
+.access-headline {
+  font-size: clamp(40px, 4.55vw, 61px);
+  letter-spacing: -0.061em;
+  line-height: 1.07;
+  font-weight: 670;
+  margin-top: clamp(42px, 4.4vw, 67px);
+}
+.access-headline i {
+  font:
+    italic 1.16em/1 Georgia,
+    serif;
+  color: #26664c;
+  letter-spacing: -0.06em;
+}
+.access-landscape {
+  position: absolute;
+  width: 100%;
+  bottom: -1px;
+  left: 0;
+}
+.access-form {
+  width: min(76%, 386px);
+  align-self: center;
+  justify-self: center;
+  min-width: 0;
+  padding: 44px 0;
+  color: #152f28;
+}
+.access-form h1 {
+  font-size: clamp(30px, 3vw, 38px);
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+}
+.access-form p {
+  font-size: 15px;
+  color: #62726c;
+  margin: 10px 0 32px;
+}
+.access-form label {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+}
+.access-form button {
+  padding: 0;
+  background: none;
+  border: none;
+  color: #166346;
+  font-weight: 650;
+  font-size: 14px;
+}
+.access-form button:hover {
+  text-decoration: underline;
+}
+.access-form button:focus-visible {
+  outline: 3px solid #60ad88;
+  outline-offset: 3px;
+}
+.access-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 21px;
+}
+.access-row button {
+  font-size: 13px;
+}
+.access-field {
+  display: flex;
+  align-items: center;
+  border: 1px solid #cbd7d0;
+  background: #fff;
+  border-radius: 12px;
+  margin-top: 8px;
+  color: #71847c;
+  min-height: 52px;
+  padding-left: 15px;
+}
+.access-field:focus-within {
+  box-shadow: 0 0 0 3px #deefe4;
+  border-color: #267957;
+}
+.access-field svg {
+  flex: none;
+}
+.access-field input {
+  background: none;
+  flex: 1;
+  min-width: 0;
+  color: #19352b;
+  font-size: 16px;
+  border: 0;
+  padding: 12px;
+  outline: none;
+  box-shadow: none;
+}
+.access-field input::placeholder {
+  color: #718079;
+  font-size: 14px;
+}
+.access-field button {
+  color: #5c7068;
+  width: 46px;
+  height: 46px;
+}
+.access-form button.access-submit,
+.access-form button.access-google {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 27px;
+  background: #15583e;
+  color: #fff;
+  border-radius: 12px;
+  font-size: 15px;
+  gap: 10px;
+}
+.access-form button.access-submit:hover {
+  background: #0e462f;
+  text-decoration: none;
+}
+.access-form button.access-google {
+  background: white;
+  color: #15583e;
+  border: 1px solid #cbd7d0;
+  margin-top: 10px;
+}
+.access-switch {
+  text-align: center;
+  color: #586c62;
+  margin-top: 22px;
+}
+.access-switch button {
+  min-height: 36px;
+}
+.access-form p.access-message {
+  margin: 16px 0 0;
+  padding: 12px;
+  background: #f2f6ef;
+  border-radius: 10px;
+  color: #214435;
+  overflow-wrap: anywhere;
+}
+.layout .access {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.layout .access-panel {
+  display: block;
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: none;
+}
+.layout .access-campus {
+  display: none;
+}
+.layout .access-form {
+  width: 100%;
+  padding: 22px;
+  color: var(--ink);
+}
+.layout .access-form h1 {
+  font-size: 22px;
+}
+.layout .access-form p {
+  color: var(--muted);
+}
+@media (max-width: 780px) {
+  .access {
+    padding: 22px 14px;
+  }
+  .access-panel {
+    display: block;
+    max-width: 470px;
+    border-radius: 22px;
+  }
+  .access-campus {
+    min-height: 0;
+    padding: 22px 24px;
+    height: clamp(117px, 34vw, 155px);
+  }
+  .access-headline {
+    display: none;
+  }
+  .access-logo {
+    font-size: 19px;
+    gap: 6px;
+    position: relative;
+    z-index: 1;
+  }
+  .access-logo img {
+    width: 29px;
+  }
+  .access-landscape {
+    width: 60%;
+    left: auto;
+    right: -3%;
+    bottom: -12%;
+    mask-image: linear-gradient(90deg, transparent, #000 27%);
+  }
+  .access-form {
+    width: 100%;
+    padding: 32px clamp(20px, 6vw, 34px) 24px;
+  }
+  .access-form p {
+    margin: 9px 0 25px;
+    font-size: 14px;
+  }
+  .access-row button {
+    min-height: 42px;
+  }
+  .access-row {
+    margin-top: 11px;
+    margin-bottom: -10px;
+  }
+  .access-switch {
+    margin-top: 18px;
+  }
+  .access-switch button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  .access {
+    display: block;
+    background: white;
+    padding: 0;
+  }
+  .access-panel {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    max-width: none;
+  }
+  .access-campus {
+    height: clamp(114px, 34vw, 156px);
+    padding: 18px 5vw;
+  }
+}
+@media (max-height: 560px) and (max-width: 780px) {
+  .access-campus {
+    height: 72px;
+    padding: 16px 24px;
+  }
+  .access-form {
+    padding-block: 20px;
+  }
+}

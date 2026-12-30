@@ -33,9 +33,9 @@ body {
     sans-serif;
   background: var(--bg);
   color: var(--ink);
-  min-width: 1000px;
 }
 .layout {
+  min-width: 1000px;
   color: var(--ink);
   background: var(--bg);
   min-height: 100vh;
@@ -488,21 +488,6 @@ footer {
   color: white;
   background: #153c2f;
   z-index: 300;
-}
-.splash {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  background: linear-gradient(145deg, #eaf7e3, #f6f4e8);
-}
-.auth {
-  display: grid;
-  gap: 10px;
-  width: 425px;
-  padding: 35px;
-}
-.auth h2 {
-  margin: 5px 0;
 }
 .dial {
   width: 230px;

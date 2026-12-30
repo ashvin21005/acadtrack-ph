@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cloud } from "./cloud";
-import { Button } from "./components/ui/button";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import "./auth.css";
 export function Auth({ reset = false, finish = () => {} }) {
   const [mode, set] = useState(reset ? "Change password" : "Sign in"),
     [msg, note] = useState(""),
@@ -8,94 +9,192 @@ export function Auth({ reset = false, finish = () => {} }) {
   const login = mode === "Sign in",
     forgot = mode === "Reset password",
     signup = mode === "Register";
+  const [visible, show] = useState(false);
+  const switchTo = (next: string) => {
+    set(next);
+    show(false);
+    note("");
+  };
+  const title = reset
+    ? "Set a new password"
+    : forgot
+      ? "Reset password"
+      : signup
+        ? "Create your account"
+        : "Welcome back";
+  const subtitle = reset
+    ? "Choose a password with at least 8 characters."
+    : forgot
+      ? "Enter your email to get a password reset link."
+      : signup
+        ? "Create a student account to start planning."
+        : "Sign in to your AcadTrack PH account.";
   return (
-    <div className="splash">
-      <form
-        className="card auth"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          wait(true);
-          note("");
-          const f = new FormData(e.currentTarget),
-            email = String(f.get("email")),
-            password = String(f.get("password")),
-            auth = cloud!.auth;
-          try {
-            const result = reset
-              ? await auth.updateUser({ password })
-              : login
-                ? await auth.signInWithPassword({ email, password })
-                : forgot
-                  ? await auth.resetPasswordForEmail(email, {
-                      redirectTo: location.origin + "/?reset=1",
-                    })
-                  : await auth.signUp({
-                      email,
-                      password,
-                      options: { emailRedirectTo: location.origin },
-                    });
-            if (result.error) throw result.error;
-            if (reset) {
-              history.replaceState(null, "", "/");
-              finish();
-            } else if (!login) note("Check your email for the next step.");
-          } catch (e: any) {
-            note(e.message);
-          } finally {
-            wait(false);
-          }
-        }}
-      >
-        <img src="/book.svg" width="44" />
-        <h1>AcadTrack PH</h1>
-        <p>One workspace for your semester.</p>
-        <h2>{mode}</h2>
-        {!reset && (
-          <label>
-            Email
-            <input name="email" type="email" required />
-          </label>
-        )}
-        {!forgot && (
-          <label>
-            Password
-            <input type="password" name="password" minLength={8} required />
-          </label>
-        )}
-        <Button disabled={busy}>{mode}</Button>
-        {msg && <p role="alert">{msg}</p>}
-        {!reset && (
-          <>
-            {import.meta.env.VITE_GOOGLE_LOGIN === "true" && (
-              <button
-                type="button"
-                onClick={() =>
-                  cloud!.auth.signInWithOAuth({
-                    provider: "google",
-                    options: { redirectTo: location.origin },
-                  })
-                }
-              >
-                Continue with Google
-              </button>
-            )}
-            {["Sign in", "Register", "Reset password"]
-              .filter((x) => x !== mode)
-              .map((x) => (
+    <div className="access">
+      <div className="access-panel">
+        <div className="access-campus">
+          <div className="access-logo">
+            <img src="/book.svg" alt="" width="36" height="36" />
+            AcadTrack PH
+          </div>
+          <div className="access-headline">
+            Your semester,
+            <br />
+            <i>in focus.</i>
+          </div>
+          <img className="access-landscape" alt="" src="/campus.svg" />
+        </div>
+        <form
+          className="access-form"
+          aria-label={mode}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            wait(true);
+            note("");
+            const f = new FormData(e.currentTarget),
+              email = String(f.get("email")),
+              password = String(f.get("password")),
+              auth = cloud!.auth;
+            try {
+              const result = reset
+                ? await auth.updateUser({ password })
+                : login
+                  ? await auth.signInWithPassword({ email, password })
+                  : forgot
+                    ? await auth.resetPasswordForEmail(email, {
+                        redirectTo: location.origin + "/?reset=1",
+                      })
+                    : await auth.signUp({
+                        email,
+                        password,
+                        options: { emailRedirectTo: location.origin },
+                      });
+              if (result.error) throw result.error;
+              if (reset) {
+                history.replaceState(null, "", "/");
+                finish();
+              } else if (!login) note("Check your email for the next step.");
+            } catch (e: any) {
+              note(e.message);
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+          {!reset && (
+            <div>
+              <label htmlFor="access-email">Email address</label>
+              <div className="access-field">
+                <Mail size={19} aria-hidden="true" />
+                <input
+                  id="access-email"
+                  autoComplete="email"
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  required
+                />
+              </div>
+            </div>
+          )}
+          {!forgot && (
+            <div>
+              <div className="access-row">
+                <label htmlFor="access-password">
+                  {reset ? "New password" : "Password"}
+                </label>
+                {login && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => switchTo("Reset password")}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="access-field">
+                <LockKeyhole size={19} aria-hidden="true" />
+                <input
+                  key={mode}
+                  id="access-password"
+                  type={visible ? "text" : "password"}
+                  name="password"
+                  autoComplete={login ? "current-password" : "new-password"}
+                  placeholder={
+                    login ? "Enter your password" : "At least 8 characters"
+                  }
+                  minLength={8}
+                  required
+                />
                 <button
                   type="button"
-                  key={x}
-                  onClick={() => {
-                    set(x);
-                    note("");
-                  }}
+                  aria-label={visible ? "Hide password" : "Show password"}
+                  onClick={() => show(!visible)}
                 >
-                  {x}
+                  {visible ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
-              ))}
-          </>
-        )}
-      </form>
+              </div>
+            </div>
+          )}
+          {msg && (
+            <p className="access-message" role="alert">
+              {msg}
+            </p>
+          )}
+          <button className="access-submit" type="submit" disabled={busy}>
+            {busy
+              ? "Please wait…"
+              : login
+                ? "Sign in"
+                : signup
+                  ? "Create account"
+                  : forgot
+                    ? "Send reset link"
+                    : "Save password"}{" "}
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          {!reset && (
+            <>
+              {!forgot && import.meta.env.VITE_GOOGLE_LOGIN === "true" && (
+                <button
+                  className="access-google"
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    cloud!.auth.signInWithOAuth({
+                      provider: "google",
+                      options: { redirectTo: location.origin },
+                    })
+                  }
+                >
+                  Continue with Google
+                </button>
+              )}
+              <div className="access-switch">
+                {login
+                  ? "New to AcadTrack PH? "
+                  : signup
+                    ? "Already have an account? "
+                    : ""}
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => switchTo(login ? "Register" : "Sign in")}
+                >
+                  {login
+                    ? "Create account"
+                    : forgot
+                      ? "Back to sign in"
+                      : "Sign in"}
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      </div>
     </div>
   );
 }
