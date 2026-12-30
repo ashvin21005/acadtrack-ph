@@ -1,10 +1,12 @@
 # Your first week in AcadTrack PH
 
-[Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in or select **Create account**. Check the spelling of your email and enter the same password twice. When the service returns a session, the Today dashboard opens automatically. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
+[Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in or select **Create account**. Check the spelling of your email and enter the same password twice. New email registrations open Today immediately. Double-check the address because the live site does not verify inbox ownership. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
 
 On a phone, use the bottom bar for **Today**, **Subjects**, **Tasks** and **Calendar**. Tap **More** to reach **Study**, **Progress**, **Resources**, **Settings** or **Sign out**. The semester selector stays at the top. On a laptop, use the sidebar.
 
 ## 1. Choose the semester
+
+To remove a semester, open **Settings → Semesters → Delete semester**. On a phone, open **More → Settings** first. Check the name and dates before confirming. Its classes, tasks, attendance and resources move together to **Settings → Data & recovery → Trash**. Choose **Restore semester** to recover them. Files stay in storage. If you remove your last semester, create a new one or restore one from Trash.
 
 - **First visit** — Select **1. Student profile**. Fill in your preferred name, school, program, year and section. Set the time zone to `Asia/Manila` and click **Save changes**.
 - Select **2. Create semester**. Enter the semester and academic year, then copy the actual start and end dates from the school calendar. Save changes.
