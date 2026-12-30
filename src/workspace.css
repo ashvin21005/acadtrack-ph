@@ -813,3 +813,39 @@ body:has(dialog[open]) {
     mask-image: linear-gradient(90deg, transparent, #000 48%);
   }
 }
+.layout [data-page="Subjects"] .entry:has(.week-slots) .grow {
+  flex-basis: 100%;
+}
+.week-slots {
+  margin: 12px 0 4px;
+  font-size: 13px;
+}
+.week-slots strong {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.meeting-slot {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 9px 12px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.meeting-slot b {
+  color: #16362d;
+  flex: none;
+  width: 46px;
+  text-align: center;
+  padding: 7px 0;
+  border-radius: 8px;
+}
+.meeting-slot span {
+  font-weight: 650;
+}
+.meeting-slot div div {
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -352,6 +352,46 @@ export function Widgets() {
     </>
   );
 }
+function WeeklyMeetings({ components }: { components: Row[] }) {
+  const a = useApp();
+  const order = (day: number) => (day + (a.p.week === "Monday" ? 6 : 0)) % 7;
+  const slots = components
+    .flatMap(
+      (component) =>
+        component.days.map((day: number) => ({ day, component })) as {
+          day: number;
+          component: Row;
+        }[],
+    )
+    .sort(
+      (a, b) =>
+        order(a.day) - order(b.day) ||
+        a.component.start.localeCompare(b.component.start),
+    );
+  const count = new Set(slots.map((s) => s.day)).size;
+  return (
+    <div className="week-slots">
+      <strong>
+        {count} {count === 1 ? "day" : "days"} · {slots.length}{" "}
+        {slots.length === 1 ? "meeting" : "meetings"} per week
+      </strong>
+      {slots.map(({ day, component: t }) => (
+        <div className="meeting-slot" key={t.id + "-" + day}>
+          <b style={{ backgroundColor: t.color || "#dff4e4" }}>{days[day]}</b>
+          <div>
+            <span>
+              {a.time(t.start)} – {a.time(t.end)}
+            </span>
+            <div>
+              {t.type}
+              {t.room && " · " + t.room}
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 export function Subjects() {
   const a = useApp(),
     { classes, selected, select, rows, tasks, open, go } = a;
@@ -390,13 +430,7 @@ export function Subjects() {
                 <p>
                   {g.map((t) => t.type).join(" + ")} · {units(g)} units
                 </p>
-                {g.map((t) => (
-                  <div key={t.id} className="class-time">
-                    {t.type} · {t.days.map((d: number) => days[d]).join("/")} ·{" "}
-                    {a.time(t.start)} – {a.time(t.end)}{" "}
-                    {t.room && "· " + t.room}
-                  </div>
-                ))}
+                <WeeklyMeetings components={g} />
               </div>
               {g.map((t) => (
                 <button
@@ -429,6 +463,13 @@ export function Subjects() {
                 {a.time(c.start)} – {a.time(c.end)} {c.room}
               </p>
               <p>{c.notes}</p>
+              <h3>Full subject schedule</h3>
+              <WeeklyMeetings
+                components={classes.filter((t) => group(t) === group(c))}
+              />
+              <h3>
+                {c.code} · {c.type}
+              </h3>
               <div className="line">
                 <button onClick={() => open("attendance", { code: c.code })}>
                   Record attendance
