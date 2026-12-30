@@ -38,6 +38,15 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 3. For one rescheduled meeting, use **Calendar → Add event** to record a **Cancellation** for the original date and class, then a **Makeup** for the replacement. A **Holiday** suppresses all regular classes that day.
 4. Open **Today** on a class day to review your next meeting. After entering the schedule, use **Settings → Download backup**. Keep the backup private.
 
+## Schedule exams from Calendar
+
+1. Select the correct semester and open **Calendar → Add exam**.
+2. Choose a subject. Its usual room fills in automatically when available. Change it if your exam is elsewhere.
+3. Enter the exam date and start time. Add a name, room or online platform, and coverage as needed. **Save exam** opens the selected date.
+4. Tap the exam in the timetable or **Exams in view** to edit it. The same record appears in **Tasks → Exams** and **Progress → Exams**. Use Tasks for scores, review checklists and status changes.
+
+The calendar uses the exam start time. The block height is a display default and does not specify an end time. Open the sliders button (**Calendar options**) to export your semester or change holiday settings.
+
 ## Mark attendance and check holidays
 
 Tap the square beside a class in **Today → Schedule** to mark yourself present. Tap again to undo. Blank means unrecorded. Use **Progress → Attendance** for the weekly checklist or pick a class in **Subjects** to see its lecture and lab together. Use the date picker or arrows for earlier weeks. **Other status** lets you record a late arrival, absence or excuse. Future meetings and archived semesters are read-only.

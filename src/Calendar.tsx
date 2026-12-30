@@ -3,11 +3,38 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
-import { useState } from "react";
+import { GraduationCap, Plus, SlidersHorizontal } from "lucide-react";
+import { Button } from "./components/ui/button";
+import { useRef, useState } from "react";
 import { useApp, shift, meetings, type Row } from "./model";
 export function Calendar() {
   const a = useApp(),
     [range, set] = useState([shift(a.today, -8), shift(a.today, 8)]);
+  const calendar = useRef<FullCalendar>(null);
+  const [options, setOptions] = useState(false);
+  function calendarDate() {
+    const current = calendar.current?.getApi().getDate();
+    const d = current
+      ? [
+          current.getFullYear(),
+          String(current.getMonth() + 1).padStart(2, "0"),
+          String(current.getDate()).padStart(2, "0"),
+        ].join("-")
+      : a.today;
+    return d < a.term.start ? a.term.start : d > a.term.end ? a.term.end : d;
+  }
+  function openExam(examId?: string) {
+    a.open("exam", {
+      examDate: calendarDate(),
+      examId,
+      onSaved: (date: string, time: string) => {
+        const api = calendar.current?.getApi();
+        api?.gotoDate(date);
+        const hour = Math.max(0, Number(time.slice(0, 2)) - 1);
+        requestAnimationFrame(() => api?.scrollToTime({ hours: hour }));
+      },
+    });
+  }
   const area = a.p.holidayArea ?? "local";
   const holidayAt = (d: string) =>
     a.rows.some(
@@ -41,105 +68,171 @@ export function Calendar() {
         extendedProps: { r },
       });
   }
-  a.tasks
-    .filter((t) => t.due && t.status !== "Cancelled")
-    .forEach((r) =>
-      events.push({
-        title: r.title + " · " + r.code,
-        start: r.due.slice(0, 10),
-        allDay: true,
-        color: color(r),
-        extendedProps: { r },
-      }),
-    );
+  function examLabel(r: Row) {
+    const name = a.classes.find((c) => c.code === r.code)?.title;
+    return [r.title, r.code, name && !r.title.includes(name) ? name : ""]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  const exams: Row[] = [];
+  for (const r of a.tasks) {
+    if (!r.due || r.status === "Cancelled") continue;
+    const exam = /exam/i.test(r.type);
+    const date = r.due.slice(0, 10);
+    if (exam && date >= range[0] && date < range[1]) exams.push(r);
+    events.push({
+      title: exam
+        ? ["Exam", r.code, r.platform].filter(Boolean).join(" · ")
+        : r.title + " · " + r.code,
+      start: exam ? r.due : date,
+      allDay: !exam,
+      color: exam ? "#dfd4ff" : color(r),
+      extendedProps: { r, exam },
+    });
+  }
   return (
     <section>
-      <div className="toolbar">
-        <button
-          onClick={async () => {
-            const { saveFile } = await import("./reports");
-            const clean = (s: string) => s.replace(/[;,\\\n\r]/g, " ");
-            const events: string[] = [];
-            const stamp =
-              new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-            function add(
-              title: string,
-              key: string,
-              date: string,
-              start: string,
-              end: string,
-            ) {
-              const ts = (s: string) =>
-                date.replaceAll("-", "") + "T" + s.replace(":", "") + "00";
-              events.push(
-                "BEGIN:VEVENT",
-                "UID:" + clean(key) + "-" + date + "@acadtrack",
-                "DTSTAMP:" + stamp,
-                "DTSTART:" + ts(start),
-                ...(end ? ["DTEND:" + ts(end)] : []),
-                "SUMMARY:" + clean(title),
-                "END:VEVENT",
-              );
-            }
-            for (
-              let d = a.term.start, i = 0;
-              d <= a.term.end && i < 730;
-              d = shift(d, 1), i++
-            ) {
-              const name = holidayAt(d);
-              const allDay = (title: string, key: string) =>
-                events.push(
-                  "BEGIN:VEVENT",
-                  "UID:" + clean(key) + "-" + d + "@acadtrack",
-                  "DTSTAMP:" + stamp,
-                  "DTSTART;VALUE=DATE:" + d.replaceAll("-", ""),
-                  "SUMMARY:" + clean(title),
-                  "TRANSP:TRANSPARENT",
-                  "END:VEVENT",
-                );
-              if (name) allDay(name, "holiday");
-              for (const r of meetings(a.rows, d, a.term))
-                if (r.type === "Holiday") allDay(r.title, r.id);
-                else add(r.title, r.id, d, r.start, r.end);
-            }
-            for (const t of a.tasks)
-              if (t.due && t.status !== "Cancelled")
-                add(t.title, t.id, t.due.slice(0, 10), t.due.slice(11), "");
-            saveFile(
-              [
-                "BEGIN:VCALENDAR",
-                "VERSION:2.0",
-                "PRODID:-//AcadTrack PH//EN",
-                ...events,
-                "END:VCALENDAR",
-                "",
-              ].join("\r\n"),
-              "AcadTrack.ics",
-            );
-          }}
+      <div className="calendar-actions">
+        <Button disabled={a.term.archived} onClick={() => openExam()}>
+          <GraduationCap size={18} />
+          Add exam
+        </Button>
+        <Button
+          variant="outline"
+          disabled={a.term.archived}
+          onClick={() => a.open("event", { date: calendarDate() })}
         >
-          Export semester (.ics)
+          <Plus size={17} />
+          Add event
+        </Button>
+        <button
+          aria-label="Calendar options"
+          title="Calendar options"
+          aria-expanded={options}
+          onClick={() => setOptions(!options)}
+        >
+          <SlidersHorizontal size={17} />
         </button>
-        <label>
-          Holidays
-          <select
-            value={area}
-            disabled={a.saving}
-            onChange={(e) => a.patch({ holidayArea: e.target.value })}
-          >
-            <option value="local">Philippines + Tacloban &amp; Leyte</option>
-            <option value="ph">Philippines only</option>
-            <option value="off">Hide built-in holidays</option>
-          </select>
-        </label>
       </div>
-      {area !== "off" && (
-        <p>
-          Holidays are shown in gold. Tap a holiday to mark a school closure.
-          National dates cover 2026–2027, excluding pending proclamations.
-        </p>
+      {options && (
+        <>
+          <div className="toolbar">
+            <button
+              onClick={async () => {
+                const { saveFile } = await import("./reports");
+                const clean = (s: string) => s.replace(/[;,\\\n\r]/g, " ");
+                const events: string[] = [];
+                const stamp =
+                  new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) +
+                  "Z";
+                function add(
+                  title: string,
+                  key: string,
+                  date: string,
+                  start: string,
+                  end: string,
+                ) {
+                  const ts = (s: string) =>
+                    date.replaceAll("-", "") + "T" + s.replace(":", "") + "00";
+                  events.push(
+                    "BEGIN:VEVENT",
+                    "UID:" + clean(key) + "-" + date + "@acadtrack",
+                    "DTSTAMP:" + stamp,
+                    "DTSTART:" + ts(start),
+                    ...(end ? ["DTEND:" + ts(end)] : []),
+                    "SUMMARY:" + clean(title),
+                    "END:VEVENT",
+                  );
+                }
+                for (
+                  let d = a.term.start, i = 0;
+                  d <= a.term.end && i < 730;
+                  d = shift(d, 1), i++
+                ) {
+                  const name = holidayAt(d);
+                  const allDay = (title: string, key: string) =>
+                    events.push(
+                      "BEGIN:VEVENT",
+                      "UID:" + clean(key) + "-" + d + "@acadtrack",
+                      "DTSTAMP:" + stamp,
+                      "DTSTART;VALUE=DATE:" + d.replaceAll("-", ""),
+                      "SUMMARY:" + clean(title),
+                      "TRANSP:TRANSPARENT",
+                      "END:VEVENT",
+                    );
+                  if (name) allDay(name, "holiday");
+                  for (const r of meetings(a.rows, d, a.term))
+                    if (r.type === "Holiday") allDay(r.title, r.id);
+                    else add(r.title, r.id, d, r.start, r.end);
+                }
+                for (const t of a.tasks)
+                  if (t.due && t.status !== "Cancelled")
+                    add(
+                      /exam/i.test(t.type)
+                        ? [examLabel(t), t.platform].filter(Boolean).join(" · ")
+                        : t.title,
+                      t.id,
+                      t.due.slice(0, 10),
+                      t.due.slice(11, 16),
+                      "",
+                    );
+                saveFile(
+                  [
+                    "BEGIN:VCALENDAR",
+                    "VERSION:2.0",
+                    "PRODID:-//AcadTrack PH//EN",
+                    ...events,
+                    "END:VCALENDAR",
+                    "",
+                  ].join("\r\n"),
+                  "AcadTrack.ics",
+                );
+              }}
+            >
+              Export semester (.ics)
+            </button>
+            <label>
+              Holidays
+              <select
+                value={area}
+                disabled={a.saving}
+                onChange={(e) => a.patch({ holidayArea: e.target.value })}
+              >
+                <option value="local">
+                  Philippines + Tacloban &amp; Leyte
+                </option>
+                <option value="ph">Philippines only</option>
+                <option value="off">Hide built-in holidays</option>
+              </select>
+            </label>
+          </div>
+          {area !== "off" && (
+            <p>
+              Holidays are shown in gold. Tap a holiday to mark a school
+              closure. National dates cover 2026–2027, excluding pending
+              proclamations.
+            </p>
+          )}
+        </>
+      )}
+      {exams.length > 0 && (
+        <div className="calendar-exams">
+          <strong>Exams in view · {exams.length}</strong>
+          {exams
+            .sort((x, y) => x.due.localeCompare(y.due))
+            .map((r) => (
+              <button key={r.id} onClick={() => openExam(r.id)}>
+                <span>{examLabel(r)}</span>
+                <small>
+                  {r.due.slice(0, 10)} · {a.time(r.due.slice(11, 16))}
+                  {r.platform ? " · " + r.platform : ""}
+                </small>
+              </button>
+            ))}
+        </div>
       )}
       <FullCalendar
+        ref={calendar}
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
         initialView={
           matchMedia("(max-width: 680px)").matches
@@ -157,8 +250,7 @@ export function Calendar() {
           center: "title",
           right: "timeGridDay,timeGridWeek,dayGridMonth",
         }}
-        height="auto"
-        contentHeight={610}
+        height={660}
         scrollTime="07:00:00"
         allDayText="All day"
         slotMinTime="00:00:00"
@@ -202,6 +294,7 @@ export function Calendar() {
             return;
           }
           const r = x.event.extendedProps.r;
+          if (x.event.extendedProps.exam) return openExam(r.id);
           a.open(r.kind, a.rows.find((z) => z.id === r.id) || r);
         }}
       />

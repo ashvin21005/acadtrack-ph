@@ -866,3 +866,29 @@ body:has(dialog[open]) {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.calendar-actions {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:16px;
+}
+.calendar-actions button {min-height:44px}
+.calendar-actions button:last-child {margin-left:auto;display:grid;place-items:center;min-width:44px}
+.calendar-exams {display:grid;gap:7px;margin-bottom:16px;max-height:210px;overflow:auto}
+.calendar-exams button {display:grid;text-align:left;gap:4px;border-left:4px solid #a787ed;overflow-wrap:anywhere;white-space:normal}
+.exam-form :is(input,select,textarea) {width:100%;min-width:0;max-width:100%}
+@media (max-width:580px){
+  .calendar-actions {gap:6px}
+  .calendar-actions button {font-size:13px;padding-inline:8px}
+  .calendar-actions button:not(:last-child){flex:1}
+  .exam-form .fields {gap:11px}
+}
+@media(max-width:365px){
+ .calendar-actions button:not(:last-child) svg {display:none}
+}
+.layout .calendar-exams button {justify-content:stretch;grid-template-columns:minmax(0,1fr)}
+.layout .calendar-exams button small {font-variant-numeric:tabular-nums}
+@media (min-width:350px) and (max-width:580px){
+  .layout dialog .exam-form .fields {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:8px}
+  .layout .exam-form input:is([type=date],[type=time]) {padding-inline:6px}
+}

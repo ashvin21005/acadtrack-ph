@@ -33,6 +33,7 @@ import {
 import { blank, demo } from "./data";
 import { cloud, local } from "./cloud";
 import { Auth } from "./Auth";
+import { ExamEditor } from "./ExamEditor";
 import { Editor } from "./Editor";
 import { Today, Subjects, Resources, Widgets } from "./Views";
 import { Tasks } from "./Tasks";
@@ -469,9 +470,11 @@ function Workspace({ user }: { user: string }) {
                   <SlidersHorizontal size={18} />
                 </button>
               )}
-              <Button onClick={() => open(actions[page])}>
-                <Plus size={17} /> Add {names[actions[page]]}
-              </Button>
+              {page !== "Calendar" && (
+                <Button onClick={() => open(actions[page])}>
+                  <Plus size={17} /> Add {names[actions[page]]}
+                </Button>
+              )}
             </div>
             {term?.archived && (
               <p>
@@ -548,6 +551,8 @@ function Workspace({ user }: { user: string }) {
                     ))}
                   </div>
                 </>
+              ) : kind === "exam" ? (
+                <ExamEditor item={modal.item} />
               ) : kind === "scan" ? (
                 <Scan />
               ) : kind === "widgets" ? (
