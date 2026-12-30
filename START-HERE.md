@@ -38,6 +38,12 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 3. For one rescheduled meeting, use **Calendar → Add event** to record a **Cancellation** for the original date and class, then a **Makeup** for the replacement. A **Holiday** suppresses all regular classes that day.
 4. Open **Today** on a class day to review your next meeting. After entering the schedule, use **Settings → Download backup**. Keep the backup private.
 
+## Mark attendance and check holidays
+
+Tap the square beside a class in **Today → Schedule** to mark yourself present. Tap again to undo. Blank means unrecorded. Use **Progress → Attendance** for the weekly checklist or pick a class in **Subjects** to see its lecture and lab together. Use the date picker or arrows for earlier weeks. **Other status** lets you record a late arrival, absence or excuse. Future meetings and archived semesters are read-only.
+
+**Calendar → Holidays** shows Philippine dates for 2026 and 2027, Tacloban Day and Leyte Landing Day. Select **Philippines only** or hide the built-in dates if you study elsewhere. Pending proclamations and campus suspensions may be missing. Gold labels leave the timetable intact. If your school suspends classes, tap the holiday and save the proposed Holiday event. Delete that event under **Events & exceptions** to bring regular meetings back.
+
 ## Optional shortcut for an enrollment form
 
 Use **Subjects → Import enrollment** instead of manually re-entering the same classes. Choose a photo or PDF (up to four pages), or paste text and click **Read codes**. Compare every row with your form before clicking **Confirm subjects**. Compare the number of class rows and units to the printed form. If the total is missing, type it into **Printed total units**. Use **Add missing row** for skipped classes. Review suggested group codes, correct any duplicate codes and check lecture and lab times separately. A lab indicator is not an extra unit. Skip **Use sample LNU classes** for your real semester.

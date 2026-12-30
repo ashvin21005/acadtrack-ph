@@ -1,3 +1,4 @@
+import { AttendanceCheck, AttendanceWeek } from "./Attendance";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import {
@@ -164,21 +165,7 @@ export function Today() {
             {r.kind === "class" ? a.tag(r.code) : r.title}
             <span className="grow">{r.room}</span>
             {r.kind === "class" && (
-              <button
-                onClick={() =>
-                  open(
-                    "attendance",
-                    rows.find(
-                      (t) =>
-                        t.kind === "attendance" &&
-                        t.code === r.code &&
-                        t.date === today,
-                    ) || { code: r.code },
-                  )
-                }
-              >
-                Attendance
-              </button>
+              <AttendanceCheck meeting={r} date={today} compact />
             )}
           </div>
         ))}
@@ -487,7 +474,14 @@ export function Subjects() {
               <button className="textlink" onClick={() => go("Tasks", c.code)}>
                 All tasks & exams →
               </button>
-              <h3>Attendance</h3>
+              <AttendanceWeek
+                start={a.term.start}
+                end={a.term.end}
+                codes={classes
+                  .filter((t) => group(t) === group(c))
+                  .map((t) => t.code)}
+              />
+              <h3>Attendance history</h3>
               {rows
                 .filter((t) => t.kind === "attendance" && t.code === c.code)
                 .map((r) => (

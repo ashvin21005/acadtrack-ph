@@ -1,3 +1,4 @@
+import { AttendanceWeek } from "./Attendance";
 import { useState } from "react";
 import {
   BarChart,
@@ -174,6 +175,16 @@ export function Progress() {
           </button>
         ))}
       </div>
+      {type === "Attendance" && (
+        <section>
+          <AttendanceWeek
+            key={start + end}
+            start={start}
+            end={end}
+            codes={classes.filter(match).map((c) => c.code)}
+          />
+        </section>
+      )}
       <div className="split">
         <section>
           <h2>

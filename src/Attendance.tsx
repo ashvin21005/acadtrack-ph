@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { useApp, shift, fmt, day, days, type Row } from "./model";
+import { scheduledClasses, togglePresent } from "./attendanceRules";
+
+export function AttendanceCheck({
+  meeting,
+  date,
+  compact = false,
+}: {
+  meeting: Row;
+  date: string;
+  compact?: boolean;
+}) {
+  const a = useApp(),
+    code = meeting.code;
+  const record = a.rows.find(
+    (x) => x.kind === "attendance" && x.code === code && x.date === date,
+  );
+  const status = record?.status || "Unrecorded",
+    present = status === "Present";
+  const locked = a.term.archived || date > a.today;
+  const label = code + " · " + date;
+  async function toggle() {
+    if (locked || a.saving) return;
+    try {
+      const next = togglePresent(record, a.term.id, code, date);
+      if (next) await a.put(next);
+      else if (record)
+        await a.commit({
+          ...a.db,
+          rows: a.db.rows.filter((x) => x.id !== record.id),
+        });
+    } catch (e: any) {
+      a.message(e.message);
+    }
+  }
+  return (
+    <div className="line roll-actions">
+      {(present || status === "Unrecorded") && (
+        <label className="roll-check">
+          <input
+            type="checkbox"
+            checked={present}
+            aria-label={"Present · " + label}
+            disabled={locked || a.saving}
+            onChange={toggle}
+          />
+          {!compact && (date > a.today ? "Upcoming" : "Present")}
+        </label>
+      )}
+      {(!compact || (!present && status !== "Unrecorded")) && (
+        <button
+          disabled={locked || a.saving}
+          aria-label={"Edit attendance · " + label}
+          onClick={() => a.open("attendance", record || { code, date })}
+        >
+          {status === "Unrecorded" ? "Other status" : present ? "Edit" : status}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function AttendanceWeek({
+  start,
+  end,
+  codes,
+}: {
+  start: string;
+  end: string;
+  codes: string[];
+}) {
+  const a = useApp();
+  const min = start < a.term.start ? a.term.start : start,
+    max = end > a.term.end ? a.term.end : end;
+  const focus = a.today < min ? min : a.today > max ? max : a.today;
+  const [date, setDate] = useState(focus);
+  if (min > max) return <p>No semester dates in this range.</p>;
+  const anchor = date < min || date > max ? focus : date;
+  const first = shift(
+    anchor,
+    -((day(anchor) + (a.p.week === "Monday" ? 6 : 0)) % 7),
+  );
+  const last = shift(first, 6);
+  const dates = Array.from({ length: 7 }, (_, i) => shift(first, i)).filter(
+    (d) => d >= min && d <= max,
+  );
+  const groups = dates
+    .map((d) => ({
+      d,
+      items: scheduledClasses(a.rows, d, a.term).filter((r) =>
+        codes.includes(r.code),
+      ),
+    }))
+    .filter((x) => x.items.length);
+  return (
+    <div className="roll">
+      <div className="between">
+        <h3>Scheduled attendance</h3>
+        <small>
+          {fmt(dates[0])} – {fmt(dates.at(-1)!)}
+        </small>
+      </div>
+      <div className="line">
+        <button
+          aria-label="Previous week"
+          disabled={first <= min}
+          onClick={() => setDate(shift(first, -1))}
+        >
+          ←
+        </button>
+        <input
+          aria-label="Attendance week"
+          type="date"
+          min={min}
+          max={max}
+          value={anchor}
+          onChange={(e) => e.target.value && setDate(e.target.value)}
+        />
+        <button
+          aria-label="Next week"
+          disabled={last >= max}
+          onClick={() => setDate(shift(last, 1))}
+        >
+          →
+        </button>
+      </div>
+      <p>Check to mark present. Leave blank if unrecorded.</p>
+      {!groups.length && <p>No scheduled classes this week.</p>}
+      {groups.map(({ d, items }) => (
+        <div key={d} className="roll-day">
+          <strong>
+            {days[day(d)]} · {fmt(d)}
+          </strong>
+          {items.map((r) => (
+            <div className="entry" key={r.code}>
+              <div className="grow">
+                {a.tag(r.code)}{" "}
+                <small>
+                  {a.time(r.start)}
+                  {r.type === "Makeup" ? " · Makeup" : ""}
+                </small>
+              </div>
+              <AttendanceCheck meeting={r} date={d} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

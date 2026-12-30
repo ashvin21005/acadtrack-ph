@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import type { Row, DB } from "../supabase/functions/_shared/core.ts";
 export * from "../supabase/functions/_shared/core.ts";
 export type API = {
+  saving: boolean;
   db: DB;
   p: Row;
   term: Row;

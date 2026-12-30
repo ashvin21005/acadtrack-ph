@@ -849,3 +849,12 @@ body:has(dialog[open]) {
   font-size: 12px;
   color: var(--muted);
 }
+.layout .roll-day { margin:16px 0 6px; }
+.layout .roll-day > strong { color:var(--muted);font-size:13px; }
+.layout .roll-day .entry {padding:6px 0;flex-wrap:wrap}
+.layout .roll input[type=date] {width:auto;min-width:0;max-width:100%}
+.layout .roll-actions {gap:6px;margin:0}
+.layout .roll-check {cursor:pointer;min-height:44px;padding:5px 8px;gap:8px}
+.layout .roll-check input[type=checkbox] {width:23px;height:23px;margin:0;flex:none}
+.layout .roll-check:has(:checked) {font-weight:700}
+.layout .roll-check:has(:disabled) {opacity:.6;cursor:default}
