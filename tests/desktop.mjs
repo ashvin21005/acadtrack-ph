@@ -67,6 +67,7 @@ try {
   await p.locator("dialog section").waitFor();
   await p.keyboard.press("Escape");
   await nav("Calendar");
+  await btn("Calendar options");
   await Promise.all([
     p.waitForEvent("download"),
     btn("Export semester (.ics)"),

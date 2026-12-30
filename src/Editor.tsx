@@ -177,10 +177,12 @@ export function Editor({
   useEffect(() => {
     if (k !== "reminders" || !cloud) return;
     let active = true;
-    cloud.rpc("can_use_reminder_mail").then(({data}) => {
+    cloud.rpc("can_use_reminder_mail").then(({ data }) => {
       if (active) setCanMail(data === true);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [k]);
   const patch = (x: Partial<Row>) => set({ ...r, ...x });
   const profile = ["profile", "prefs", "reminders"].includes(k),
@@ -208,6 +210,7 @@ export function Editor({
     }
     patch(x);
   };
+  const [advanced, expand] = useState(!!item.id);
   async function save() {
     const x: Row = { ...r, updated: now };
     if (r.avatar && !/^https:\/\//i.test(r.avatar))
@@ -371,6 +374,7 @@ export function Editor({
         try {
           if ((await save()) !== false) a.close();
         } catch (e: any) {
+          if (isTask) expand(true);
           error(e.message);
         } finally {
           wait(false);
@@ -385,6 +389,20 @@ export function Editor({
           const [key, label, t = "text"] = f.split("|"),
             value = r[key] ?? "",
             required = label.endsWith("*");
+          if (
+            isTask &&
+            !advanced &&
+            ![
+              "title",
+              "code",
+              "type",
+              "due",
+              "priority",
+              "minutes",
+              "status",
+            ].includes(key)
+          )
+            return null;
           if (key === "dailyMail" && !canMail) return null;
           const props = {
             value,
@@ -482,6 +500,15 @@ export function Editor({
         </div>
       )}
       {isTask && (
+        <button
+          type="button"
+          aria-expanded={advanced}
+          onClick={() => expand(!advanced)}
+        >
+          {advanced ? "Hide details" : "More details, checklist & files"}
+        </button>
+      )}
+      {isTask && advanced && (
         <>
           <h3>Checklist · topics or milestones</h3>
           <div className="line">
@@ -567,17 +594,18 @@ export function Editor({
           </details>
         </>
       )}
-      {(isTask || k === "resource" || k === "proof") && !r.path && (
-        <label>
-          Attach a file · private cloud only, 5 MB max
-          <input
-            type="file"
-            disabled={!cloud}
-            accept=".png,.jpg,.jpeg,.pdf,.webp,.docx,.pptx,.txt,.xlsx"
-            onChange={(e) => attach(e.target.files?.[0])}
-          />
-        </label>
-      )}
+      {((isTask && advanced) || k === "resource" || k === "proof") &&
+        !r.path && (
+          <label>
+            Attach a file · private cloud only, 5 MB max
+            <input
+              type="file"
+              disabled={!cloud}
+              accept=".png,.jpg,.jpeg,.pdf,.webp,.docx,.pptx,.txt,.xlsx"
+              onChange={(e) => attach(e.target.files?.[0])}
+            />
+          </label>
+        )}
       <footer>
         {err && <span role="alert">{err}</span>}
         <button type="button" onClick={a.close}>

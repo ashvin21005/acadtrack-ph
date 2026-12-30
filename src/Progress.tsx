@@ -1,4 +1,4 @@
-import { AttendanceWeek, subjectName } from "./Attendance";
+import { AttendancePanel, subjectName } from "./Attendance";
 import { useState } from "react";
 import {
   BarChart,
@@ -31,6 +31,9 @@ export function Progress() {
     [end, E] = useState(term.end),
     [code, C] = useState(""),
     [type, T] = useState("Requirements");
+  const [metric, metricSet] = useState("Tasks");
+  const [trend, trendSet] = useState("Minutes");
+  const [detail, pick] = useState("");
   const inRange = (d: string) => d >= start && d < shift(end, 1),
     match = (r: Row) => !code || r.code === code;
   const ts = tasks.filter(
@@ -57,8 +60,17 @@ export function Progress() {
   );
   const summary = groupList(classes.filter(match)).map((g) => {
     const l = ts.filter((t) => g.some((c) => t.code === c.code));
+    const marked = valid.filter((r) => g.some((c) => c.code === r.code));
+    const rate = marked.filter(
+      (r) => r.status === "Present" || (p.countLate && r.status === "Late"),
+    ).length;
     return {
       name: g[0].code,
+      title: g[0].title,
+      Attendance: marked.length ? pct(rate, marked.length) : null,
+      Minutes: logs
+        .filter((r) => g.some((c) => c.code === r.code))
+        .reduce((n, r) => n + Number(r.minutes), 0),
       Done: l.filter(done).length,
       Open: l.filter((t) => !done(t)).length,
     };
@@ -179,7 +191,7 @@ export function Progress() {
       </div>
       {type === "Attendance" && (
         <section>
-          <AttendanceWeek
+          <AttendancePanel
             key={start + end}
             start={start}
             end={end}
@@ -200,27 +212,82 @@ export function Progress() {
             {on.length} on time · {late.length} late ·{" "}
             {ts.filter((t) => overdue(t, now)).length} overdue
           </p>
+          <div className="line view-pick">
+            {["Tasks", "Attendance", "Minutes"].map((m) => (
+              <button
+                key={m}
+                aria-label={"Chart " + m}
+                aria-pressed={metric === m}
+                onClick={() => metricSet(m)}
+              >
+                {m === "Attendance" ? "Attendance %" : m}
+              </button>
+            ))}
+          </div>
           <ResponsiveContainer width="100%" height={225}>
-            <BarChart data={summary}>
+            <BarChart
+              data={summary}
+              onClick={(x) => pick(String(x.activeLabel ?? ""))}
+            >
               <CartesianGrid vertical={false} />
               <XAxis dataKey="name" fontSize={10} />
               <YAxis allowDecimals={false} width={26} />
               <Tooltip />
-              <Bar dataKey="Done" stackId="1" fill="#268763" />
-              <Bar dataKey="Open" stackId="1" fill="#d7c1fc" />
+              {metric === "Tasks" ? (
+                <>
+                  <Bar dataKey="Done" stackId="1" fill="#268763" />
+                  <Bar dataKey="Open" stackId="1" fill="#d7c1fc" />
+                </>
+              ) : (
+                <Bar dataKey={metric} fill="#268763" />
+              )}
             </BarChart>
           </ResponsiveContainer>
+          <label>
+            Subject breakdown
+            <select value={detail} onChange={(e) => pick(e.target.value)}>
+              <option value="">Select a subject or tap a bar</option>
+              {summary.map((r) => (
+                <option value={r.name} key={r.name}>
+                  {r.name} · {r.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          {summary
+            .filter((r) => r.name === detail)
+            .map((r) => (
+              <p role="status" key={r.name}>
+                {r.title} · {r.Done} done · {r.Open} open · {r.Minutes} min ·{" "}
+                {r.Attendance === null
+                  ? "No attendance marks"
+                  : r.Attendance + "% attendance"}
+              </p>
+            ))}
         </section>
         <section>
           <h2>Activity trends</h2>
-          <p>Minutes studied and completions for the filtered tasks</p>
+          <div className="line view-pick">
+            {["Minutes", "Completed"].map((m) => (
+              <button
+                key={m}
+                aria-pressed={trend === m}
+                onClick={() => trendSet(m)}
+              >
+                {m === "Minutes" ? "Study minutes" : "Completed tasks"}
+              </button>
+            ))}
+          </div>
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={series}>
               <XAxis dataKey="name" fontSize={11} />
               <YAxis width={32} />
               <Tooltip />
-              <Line dataKey="Minutes" stroke="#268763" />
-              <Line dataKey="Completed" stroke="#9773c5" />
+              <Line
+                dataKey={trend}
+                stroke={trend === "Minutes" ? "#268763" : "#9773c5"}
+                strokeWidth={3}
+              />
             </LineChart>
           </ResponsiveContainer>
           <p>

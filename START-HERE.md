@@ -2,7 +2,7 @@
 
 [Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in or select **Create account**. Check the spelling of your email and enter the same password twice. New email registrations open Today immediately. Double-check the address because the live site does not verify inbox ownership. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
 
-On a phone, use the bottom bar for **Today**, **Subjects**, **Tasks** and **Calendar**. Tap **More** to reach **Study**, **Progress**, **Resources**, **Settings** or **Sign out**. The semester selector stays at the top. On a laptop, use the sidebar.
+By default on a phone, use the bottom bar for **Today**, **Subjects**, **Tasks** and **Calendar**. Tap **More** to reach **Study**, **Progress**, **Resources**, **Settings** or **Sign out**. The semester selector stays at the top. Change the four tabs under **Settings → Mobile shortcuts**. All other pages stay under **More**. Choose Light, Dark or System in Settings. On a laptop, use the sidebar.
 
 ## 1. Choose the semester
 
@@ -42,16 +42,23 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 
 1. Select the correct semester and open **Calendar → Add exam**.
 2. Choose a subject. Its usual room fills in automatically when available. Change it if your exam is elsewhere.
-3. Enter the exam date and start time. Add a name, room or online platform, and coverage as needed. **Save exam** opens the selected date.
+3. Enter the exam date, start time and duration in minutes. Add a name, room or online platform, and coverage as needed. **Save exam** opens the selected date.
 4. Tap the exam in the timetable or **Exams in view** to edit it. The same record appears in **Tasks → Exams** and **Progress → Exams**. Use Tasks for scores, review checklists and status changes.
 
-The calendar uses the exam start time. The block height is a display default and does not specify an end time. Open the sliders button (**Calendar options**) to export your semester or change holiday settings.
+The calendar and exported timetable use the exam duration. Older exams default to 60 minutes until edited. Open the sliders button (**Calendar options**) to export your semester or change holiday settings.
 
 ## Mark attendance and check holidays
 
-Tap the square beside a class in **Today → Schedule** to mark yourself present. Tap again to undo. Blank means unrecorded. Use **Progress → Attendance** for the weekly checklist or pick a class in **Subjects** to see its lecture and lab together. Use the date picker or arrows for earlier weeks. **Other status** lets you record a late arrival, absence or excuse. Future meetings and archived semesters are read-only.
+Tap the square beside a class in **Today → Daily agenda** to mark yourself present. Tap again to undo. Blank means unrecorded. Use **Progress → Attendance** for the weekly checklist or switch to **Monthly** for scheduled dates and attendance rates or pick a class in **Subjects** to see its lecture and lab together. Use the date picker or arrows for earlier weeks. **Other status** lets you record a late arrival, absence or excuse. Future meetings and archived semesters are read-only.
 
 **Calendar → Holidays** shows Philippine dates for 2026 and 2027, Tacloban Day and Leyte Landing Day. Select **Philippines only** or hide the built-in dates if you study elsewhere. Pending proclamations and campus suspensions may be missing. Gold labels leave the timetable intact. If your school suspends classes, tap the holiday and save the proposed Holiday event. Delete that event under **Events & exceptions** to bring regular meetings back.
+
+## Plan your week
+
+- **Today** combines the daily agenda with a countdown to the next exam. Select **Plan review** or open **Study**. Choose the exam, enter your total review minutes and select **Plan exam review**. Check any unplaced minutes and select **Save review sessions** to add the proposed times to Calendar.
+- **Subjects** lets you search by subject, room or instructor. Collapse schedules to skim your list. In **Resources**, search by name or clear filters.
+- **Tasks** lets you tick an item to complete it. Use the All view to find and reopen a completed task. Expand **More details, checklist & files** when creating a task to see optional fields.
+- **Progress** lets you switch chart metrics and select a subject to inspect its results.
 
 ## Optional shortcut for an enrollment form
 

@@ -35,23 +35,35 @@ export function Bar({ value }: { value: number }) {
     </div>
   );
 }
+function QuickDone({ t }: { t: Row }) {
+  const a = useApp();
+  return (
+    <input
+      className="quick-done"
+      type="checkbox"
+      aria-label={(done(t) ? "Reopen " : "Complete ") + t.title}
+      checked={done(t)}
+      disabled={a.saving || a.term.archived || t.status === "Cancelled"}
+      onChange={() => {
+        const status = done(t) ? "In progress" : "Completed";
+        a.put({
+          ...t,
+          status,
+          finished: done(t) ? "" : a.now,
+          updated: a.now,
+          history: [...(t.history || []), { date: a.now, status }],
+        })
+          .then(() => a.message(t.title + " · " + status))
+          .catch(() => {});
+      }}
+    />
+  );
+}
 export function TaskLine({ t }: { t: Row }) {
   const a = useApp();
   return (
     <div className="entry task-line">
-      <input
-        type="checkbox"
-        checked={done(t)}
-        aria-label={"Update " + t.title}
-        disabled={a.term.archived}
-        onChange={() =>
-          a.open("task", {
-            ...t,
-            status: done(t) ? "In progress" : "Submitted",
-            finished: a.now,
-          })
-        }
-      />
+      <QuickDone t={t} />
       <button className="plain grow" onClick={() => a.open("task", t)}>
         {t.title}
       </button>
@@ -116,7 +128,13 @@ export function Tasks() {
       tasks.filter(
         (t) =>
           (!selected || selected === t.code) &&
-          [t.title, t.type, t.code, t.notes]
+          [
+            t.title,
+            t.type,
+            t.code,
+            t.notes,
+            classes.find((c) => c.code === t.code)?.title,
+          ]
             .join(" ")
             .toLowerCase()
             .includes(q.toLowerCase()) &&
@@ -127,7 +145,7 @@ export function Tasks() {
             (filter === "Projects" && /project|research/i.test(t.type)) ||
             t.status === filter),
       ),
-    [tasks, selected, q, filter, now],
+    [tasks, classes, selected, q, filter, now],
   );
   const update = (items: Row[], status: string) => {
     if (!items.length) return;
@@ -175,9 +193,12 @@ export function Tasks() {
       header: "Requirement",
       size: 220,
       cell: ({ row: { original: t } }) => (
-        <button className="plain" onClick={() => H(t.id)}>
-          {t.title}
-        </button>
+        <div className="line">
+          <QuickDone t={t} />
+          <button className="plain grow" onClick={() => H(t.id)}>
+            {t.title}
+          </button>
+        </div>
       ),
     },
     {
@@ -260,7 +281,9 @@ export function Tasks() {
         <select value={selected} onChange={(e) => select(e.target.value)}>
           <option value="">All subjects</option>
           {classes.map((c) => (
-            <option key={c.id}>{c.code}</option>
+            <option key={c.id} value={c.code}>
+              {c.code} · {c.title}
+            </option>
           ))}
         </select>
         <select value={filter} onChange={(e) => F(e.target.value)}>

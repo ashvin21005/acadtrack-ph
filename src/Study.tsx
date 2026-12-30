@@ -1,3 +1,5 @@
+import { ReviewPlanner } from "./ReviewPlanner";
+import { examBlocks } from "./planner";
 import { useState, useEffect } from "react";
 import { useApp, plan, id, shift, done, type Row } from "./model";
 import { Bar } from "./Tasks";
@@ -71,7 +73,9 @@ export function Study() {
       <div className="toolbar">
         <button
           className="primary"
-          onClick={() => P(plan(rows, term, p, a.now))}
+          onClick={() =>
+            P(plan([...rows, ...examBlocks(rows)], term, p, a.now))
+          }
         >
           Suggest next 7 days
         </button>
@@ -79,6 +83,7 @@ export function Study() {
         <button onClick={() => open("goal")}>Add goal</button>
         <button onClick={() => open("prefs")}>Study hours</button>
       </div>
+      {!preview && <ReviewPlanner />}
       {preview && (
         <section>
           <h2>Suggested sessions</h2>

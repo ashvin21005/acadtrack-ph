@@ -141,3 +141,23 @@ export const init = (k: string, a: API): Record<string, any> => {
   };
   return { ...common, ...defaults[k] };
 };
+
+export const destinations = [
+  "Today",
+  "Subjects",
+  "Tasks",
+  "Calendar",
+  "Study",
+  "Progress",
+  "Resources",
+  "Settings",
+];
+export function shortcuts(p: Row): string[] {
+  const list = p.mobileTabs;
+  return Array.isArray(list) &&
+    list.length === 4 &&
+    new Set(list).size === 4 &&
+    list.every((x) => destinations.includes(x))
+    ? list
+    : destinations.slice(0, 4);
+}

@@ -1,3 +1,4 @@
+import { examEnd } from "./planner";
 import { useState } from "react";
 import { useApp, init, id, type Row } from "./model";
 import { Button } from "./components/ui/button";
@@ -10,6 +11,9 @@ export function ExamEditor({ item }: { item: Partial<Row> }) {
     existing?.due?.slice(0, 10) || item.examDate,
   );
   const [time, setTime] = useState<string>(existing?.due?.slice(11, 16) || "");
+  const [duration, setDuration] = useState<number>(
+    existing?.examDuration || 60,
+  );
   const [room, setRoom] = useState<string>(existing?.platform || "");
   const [error, warn] = useState("");
   const [busy, wait] = useState(false);
@@ -20,7 +24,11 @@ export function ExamEditor({ item }: { item: Partial<Row> }) {
       t.id !== existing?.id &&
       /exam/i.test(t.type) &&
       t.status !== "Cancelled" &&
-      t.due === due,
+      date &&
+      time &&
+      t.due &&
+      t.due < examEnd(due, duration) &&
+      examEnd(t.due, t.examDuration) > due,
   );
   const clash = clashes.find((t) => t.code === code) ?? clashes[0];
   if (!a.classes.length)
@@ -58,6 +66,7 @@ export function ExamEditor({ item }: { item: Partial<Row> }) {
           code,
           title,
           due,
+          examDuration: duration,
           platform: room.trim(),
           notes: String(form.get("coverage")).trim(),
           updated: a.now,
@@ -149,6 +158,20 @@ export function ExamEditor({ item }: { item: Partial<Row> }) {
           />
         </label>
         <label className="full">
+          Duration (minutes)
+          <input
+            type="number"
+            min="1"
+            max="720"
+            required
+            value={duration || ""}
+            onChange={(e) => {
+              setDuration(+e.target.value);
+              warn("");
+            }}
+          />
+        </label>
+        <label className="full">
           Room or platform
           <input
             value={room}
@@ -168,7 +191,7 @@ export function ExamEditor({ item }: { item: Partial<Row> }) {
       </div>
       {clash && (
         <p role="alert">
-          Another exam starts at this time · {clash.code} · {clash.title}
+          Overlapping exam · {clash.code} · {clash.title}
         </p>
       )}
       {error && <p role="alert">{error}</p>}

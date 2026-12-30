@@ -1,3 +1,4 @@
+import { upcomingExams, countdown, isExam } from "./planner";
 import {
   AttendanceCheck,
   AttendanceSubject,
@@ -97,6 +98,13 @@ export function Today() {
   const todo = tasks
     .filter((t) => !done(t) && t.status !== "Cancelled")
     .sort((a, b) => priority(b, now) - priority(a, now));
+  const nextExam = upcomingExams(todo, now)[0];
+  const agenda = [
+    ...schedule,
+    ...todo
+      .filter((t) => t.due?.startsWith(today))
+      .map((t) => ({ ...t, start: t.due.slice(11, 16) || "23:59" }) as Row),
+  ].sort((a, b) => a.start.localeCompare(b.start));
   const panels: Record<string, React.ReactNode> = {
     "Weekly progress": (
       <div className="hero">
@@ -163,9 +171,29 @@ export function Today() {
     ),
     Schedule: (
       <>
-        {schedule.map((r) => (
+        {agenda.map((r) => (
           <div className="entry" key={r.id}>
-            {r.kind === "class" ? (
+            {r.kind === "task" ? (
+              <>
+                <small>{a.time(r.start)}</small>
+                <button
+                  className="plain grow"
+                  onClick={() =>
+                    isExam(r)
+                      ? open("exam", { examId: r.id })
+                      : open(
+                          "task",
+                          tasks.find((t) => t.id === r.id),
+                        )
+                  }
+                >
+                  {r.title}
+                  <p>
+                    {isExam(r) ? "Exam" : "Due"} · {r.code} {r.platform}
+                  </p>
+                </button>
+              </>
+            ) : r.kind === "class" ? (
               <>
                 <AttendanceSubject meeting={r} />
                 <AttendanceCheck meeting={r} date={today} compact />
@@ -179,7 +207,7 @@ export function Today() {
             )}
           </div>
         ))}
-        {!schedule.length && <p>No meetings scheduled.</p>}
+        {!agenda.length && <p>No classes or deadlines today.</p>}
       </>
     ),
     "Recent work": (
@@ -274,6 +302,23 @@ export function Today() {
           </button>
         ))}
       </div>
+      {nextExam && (
+        <section className="exam-count">
+          <div className="grow">
+            <small>NEXT EXAM · {nextExam.code}</small>
+            <h2>{nextExam.title}</h2>
+            <span>
+              {fmt(nextExam.due)} · {a.time(nextExam.due.slice(11))}{" "}
+              {nextExam.platform}
+            </span>
+          </div>
+          <div>
+            <small>Starts in</small>
+            <strong>{countdown(nextExam.due, now)}</strong>
+          </div>
+          <button onClick={() => go("Study")}>Plan review</button>
+        </section>
+      )}
       <div className="dash">
         {(p.widgets as string[]).map((n) => (
           <section
@@ -287,7 +332,9 @@ export function Today() {
                   : ""
             }
           >
-            {n !== "Weekly progress" && <TileTitle name={n} />}
+            {n !== "Weekly progress" && (
+              <TileTitle name={n === "Schedule" ? "Daily agenda" : n} />
+            )}
             {panels[n]}
           </section>
         ))}
@@ -392,6 +439,8 @@ function WeeklyMeetings({ components }: { components: Row[] }) {
 export function Subjects() {
   const a = useApp(),
     { classes, selected, select, rows, tasks, open, go } = a;
+  const [query, search] = useState("");
+  const [folded, fold] = useState<string[]>([]);
   const choose = (code: string) => {
     select(code);
     if (matchMedia("(max-width: 800px)").matches)
@@ -403,6 +452,14 @@ export function Subjects() {
   };
   const c = classes.find((x) => x.code === selected),
     groups = groupList(classes),
+    visible = groups.filter((g) =>
+      g.some((t) =>
+        [t.title, t.code, t.instructor, t.room]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase().trim()),
+      ),
+    ),
     courses = rows.filter((r) => r.kind === "course"),
     units = (arr: Row[]) => arr.reduce((n, x) => n + x.units, 0);
   return (
@@ -418,7 +475,35 @@ export function Subjects() {
       <div className="split">
         <section>
           <h2>Subject directory</h2>
-          {groups.map((g) => (
+          <input
+            className="directory-search"
+            type="search"
+            placeholder="Search subjects, rooms or instructors"
+            aria-label="Search subjects"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          {groups.length > 0 && (
+            <div className="between">
+              <small>
+                {visible.length} of {groups.length} subjects
+              </small>
+              <button
+                onClick={() =>
+                  fold(folded.length ? [] : groups.map((g) => g[0].id))
+                }
+              >
+                {folded.length ? "Expand all" : "Collapse all"}
+              </button>
+            </div>
+          )}
+          {!visible.length && query && (
+            <p>
+              No subjects match.{" "}
+              <button onClick={() => search("")}>Clear search</button>
+            </p>
+          )}
+          {visible.map((g) => (
             <div key={g[0].code} className="entry">
               <div className="grow">
                 <button className="plain" onClick={() => choose(g[0].code)}>
@@ -427,7 +512,22 @@ export function Subjects() {
                 <p>
                   {g.map((t) => t.type).join(" + ")} · {units(g)} units
                 </p>
-                <WeeklyMeetings components={g} />
+                <button
+                  className="textlink"
+                  aria-expanded={!folded.includes(g[0].id)}
+                  onClick={() =>
+                    fold(
+                      folded.includes(g[0].id)
+                        ? folded.filter((x) => x !== g[0].id)
+                        : [...folded, g[0].id],
+                    )
+                  }
+                >
+                  {folded.includes(g[0].id)
+                    ? "Show schedule ▾"
+                    : "Hide schedule ▴"}
+                </button>
+                {!folded.includes(g[0].id) && <WeeklyMeetings components={g} />}
               </div>
               {g.map((t) => (
                 <button
@@ -541,7 +641,13 @@ export function Resources() {
         r.kind === "resource" &&
         (!a.selected || a.selected === r.code) &&
         (type === "All" || type === r.type) &&
-        [r.title, r.notes, r.tags, r.code]
+        [
+          r.title,
+          r.notes,
+          r.tags,
+          r.code,
+          a.classes.find((c) => c.code === r.code)?.title,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(q.toLowerCase()),
@@ -558,7 +664,9 @@ export function Resources() {
         <select value={a.selected} onChange={(e) => a.select(e.target.value)}>
           <option value="">All subjects</option>
           {a.classes.map((c) => (
-            <option key={c.id}>{c.code}</option>
+            <option key={c.id} value={c.code}>
+              {c.code} · {c.title}
+            </option>
           ))}
         </select>
         {["All", "Note", "File", "Link", "Proof"].map((t) => (
@@ -573,6 +681,17 @@ export function Resources() {
       </div>
       <section>
         <h2>{list.length} resources</h2>
+        {!list.length && (q || type !== "All" || a.selected) && (
+          <button
+            onClick={() => {
+              Q("");
+              T("All");
+              a.select("");
+            }}
+          >
+            Clear filters
+          </button>
+        )}
         <p>
           {(a.db.rows.reduce((n, r) => n + (r.size || 0), 0) / 1048576).toFixed(
             2,

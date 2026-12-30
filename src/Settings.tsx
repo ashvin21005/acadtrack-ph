@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { trashSemester, restoreSemester, type Workspace } from "./semesters";
-import { useApp } from "./model";
+import { useApp, shortcuts, destinations } from "./model";
 import { cloud, bucket, link } from "./cloud";
 import { saveFile } from "./reports";
 import { Auth } from "./Auth";
 export function Settings() {
   const a = useApp(),
     { p, term, db, open, commit, message } = a;
+  const tabs = shortcuts(p);
   const [pwd, set] = useState(false);
   const { semesterTrash = [] }: Workspace = db;
   async function changeSemester(id: string, action: "delete" | "restore") {
@@ -56,7 +57,28 @@ export function Settings() {
   }
   return (
     <>
-      <div className="split">
+      <div className="line settings-nav">
+        {[
+          "Profile",
+          "Appearance",
+          "Shortcuts",
+          "Semesters",
+          "Data & recovery",
+          "Account",
+        ].map((name, i) => (
+          <button
+            key={name}
+            onClick={() =>
+              document
+                .getElementById("settings-" + i)
+                ?.scrollIntoView({ block: "start" })
+            }
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="split" id="settings-0">
         <section>
           <h2>Academic profile</h2>
           {link(p.avatar) && <img width={50} src={p.avatar} alt="" />}
@@ -81,7 +103,64 @@ export function Settings() {
           </div>
         </section>
       </div>
-      <section>
+      <div className="split">
+        <section id="settings-1">
+          <h2>Appearance</h2>
+          <div className="theme-options">
+            {["Light", "Dark", "System"].map((mode) => (
+              <button
+                key={mode}
+                disabled={a.saving}
+                aria-pressed={p.theme === mode}
+                onClick={() => a.patch({ theme: mode })}
+              >
+                <span className={"preview preview-" + mode}>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {mode}
+              </button>
+            ))}
+          </div>
+          <p>System follows the theme on your device.</p>
+        </section>
+        <section id="settings-2">
+          <div className="between">
+            <h2>Mobile shortcuts</h2>
+            <button
+              disabled={a.saving}
+              onClick={() => a.patch({ mobileTabs: destinations.slice(0, 4) })}
+            >
+              Reset tabs
+            </button>
+          </div>
+          <p>Choose four tabs. The other pages stay in More.</p>
+          <div className="shortcut-grid">
+            {tabs.map((tab, i) => (
+              <label key={i}>
+                Tab {i + 1}
+                <select
+                  disabled={a.saving}
+                  value={tab}
+                  onChange={(e) => {
+                    const next = [...tabs],
+                      other = next.indexOf(e.target.value);
+                    if (other !== -1) next[other] = tab;
+                    next[i] = e.target.value;
+                    a.patch({ mobileTabs: next });
+                  }}
+                >
+                  {destinations.map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        </section>
+      </div>
+      <section id="settings-3">
         <div className="between">
           <h2>Semesters</h2>
           <button onClick={() => open("term")}>+ New semester</button>
@@ -152,7 +231,7 @@ export function Settings() {
           </div>
         ))}
       </section>
-      <section>
+      <section id="settings-4">
         <h2>Data & recovery</h2>
         <p>
           JSON contains your private records and file references. Download
@@ -236,7 +315,7 @@ export function Settings() {
             </div>
           ))}
       </section>
-      <section>
+      <section id="settings-5">
         <h2>Account</h2>
         {cloud ? (
           <>

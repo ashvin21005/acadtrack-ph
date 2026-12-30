@@ -1,3 +1,4 @@
+import { shortcuts } from "./model";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -316,8 +317,9 @@ function Workspace({ user }: { user: string }) {
     tag,
     time,
   };
-  const navigate = (n: string, i: number) => {
-    const Icon = icons[i];
+  const tabs = shortcuts(p);
+  const navigate = (n: string) => {
+    const Icon = icons[Object.keys(views).indexOf(n)];
     return (
       <button
         key={n}
@@ -389,9 +391,9 @@ function Workspace({ user }: { user: string }) {
           )}
         </aside>
         <nav className="mobile-tabs" aria-label="Planner">
-          {Object.keys(views).slice(0, 4).map(navigate)}
+          {tabs.map(navigate)}
           <button
-            className={Object.keys(views).indexOf(page) > 3 ? "current" : ""}
+            className={!tabs.includes(page) ? "current" : ""}
             onClick={() => open("menu")}
           >
             <LayoutGrid size={20} />
@@ -518,8 +520,8 @@ function Workspace({ user }: { user: string }) {
                   <h2>More</h2>
                   <div className="menu-links">
                     {Object.keys(views)
-                      .slice(4)
-                      .map((n, i) => navigate(n, i + 4))}
+                      .filter((n) => !tabs.includes(n))
+                      .map(navigate)}
                   </div>
                   <div className="between">
                     <strong>{p.name}</strong>

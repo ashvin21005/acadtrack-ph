@@ -166,3 +166,130 @@ export function AttendanceWeek({
     </div>
   );
 }
+
+function MonthGrid({
+  start,
+  end,
+  codes,
+}: {
+  start: string;
+  end: string;
+  codes: string[];
+}) {
+  const a = useApp();
+  const min = start > a.term.start ? start : a.term.start,
+    max = end < a.term.end ? end : a.term.end;
+  const [month, setMonth] = useState(
+    (a.today < min ? min : a.today > max ? max : a.today).slice(0, 7),
+  );
+  if (min > max) return <p>No semester dates in this range.</p>;
+  const first = month + "-01",
+    prev = shift(first, -1).slice(0, 7),
+    next = shift(first, 31).slice(0, 7);
+  const slots = new Map<string, { date: string; meeting: Row }[]>();
+  for (let d = first; d.startsWith(month) && d <= max; d = shift(d, 1)) {
+    if (d < min) continue;
+    for (const meeting of scheduledClasses(a.rows, d, a.term)) {
+      if (!codes.includes(meeting.code)) continue;
+      const list = slots.get(meeting.code) || [];
+      list.push({ meeting, date: d });
+      slots.set(meeting.code, list);
+    }
+  }
+  return (
+    <>
+      <div className="line month-pager">
+        <button
+          aria-label="Previous month"
+          disabled={prev < min.slice(0, 7)}
+          onClick={() => setMonth(prev)}
+        >
+          ←
+        </button>
+        <strong>
+          {new Date(first + "T12:00").toLocaleDateString("en", {
+            month: "long",
+            year: "numeric",
+          })}
+        </strong>
+        <button
+          aria-label="Next month"
+          disabled={next > max.slice(0, 7)}
+          onClick={() => setMonth(next)}
+        >
+          →
+        </button>
+      </div>
+      <p>
+        Check scheduled days to mark present. Blank days do not count toward
+        your rate.
+      </p>
+      {!slots.size && <p>No scheduled meetings this month.</p>}
+      {[...slots].map(([code, items]) => {
+        const records = a.rows.filter(
+          (x) =>
+            x.kind === "attendance" &&
+            x.code === code &&
+            items.some((i) => i.date === x.date) &&
+            ![
+              "Cancelled",
+              "Unrecorded",
+              a.p.excludeExcused ? "Excused" : "",
+            ].includes(x.status),
+        );
+        const attended = records.filter(
+          (r) =>
+            r.status === "Present" || (a.p.countLate && r.status === "Late"),
+        ).length;
+        return (
+          <div className="month-class" key={code}>
+            <div className="between">
+              <div className="grow">
+                <strong>{subjectName(a.classes, code)}</strong> {a.tag(code)}
+              </div>
+              <b>
+                {records.length
+                  ? Math.round((attended * 100) / records.length) +
+                    "% · " +
+                    attended +
+                    "/" +
+                    records.length
+                  : "No marks"}
+              </b>
+            </div>
+            <div className="month-grid">
+              {items.map(({ meeting, date }) => (
+                <div key={date} className={date === a.today ? "is-today" : ""}>
+                  <small>
+                    {days[day(date)]} {+date.slice(-2)}
+                  </small>
+                  <AttendanceCheck compact meeting={meeting} date={date} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+export function AttendancePanel(props: {
+  start: string;
+  end: string;
+  codes: string[];
+}) {
+  const [monthly, set] = useState(false);
+  return (
+    <>
+      <div className="line view-pick">
+        <button aria-pressed={!monthly} onClick={() => set(false)}>
+          Weekly
+        </button>
+        <button aria-pressed={monthly} onClick={() => set(true)}>
+          Monthly
+        </button>
+      </div>
+      {monthly ? <MonthGrid {...props} /> : <AttendanceWeek {...props} />}
+    </>
+  );
+}

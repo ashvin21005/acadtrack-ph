@@ -1,3 +1,4 @@
+import { examEnd } from "./planner";
 import { holiday } from "./holidays";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -63,7 +64,12 @@ export function Calendar() {
           : {
               start: d + "T" + r.start,
               end: d + "T" + r.end,
-              color: color(r),
+              color:
+                r.kind === "session"
+                  ? "#c6e5ff"
+                  : r.kind === "class"
+                    ? color(r)
+                    : "#fddbc7",
             }),
         extendedProps: { r },
       });
@@ -85,8 +91,9 @@ export function Calendar() {
         ? ["Exam", r.code, r.platform].filter(Boolean).join(" · ")
         : r.title + " · " + r.code,
       start: exam ? r.due : date,
+      ...(exam ? { end: examEnd(r.due, r.examDuration) } : {}),
       allDay: !exam,
-      color: exam ? "#dfd4ff" : color(r),
+      color: exam ? "#dfd4ff" : "#ffccd6",
       extendedProps: { r, exam },
     });
   }
@@ -131,15 +138,16 @@ export function Calendar() {
                   date: string,
                   start: string,
                   end: string,
+                  endDate = date,
                 ) {
-                  const ts = (s: string) =>
-                    date.replaceAll("-", "") + "T" + s.replace(":", "") + "00";
+                  const ts = (s: string, day = date) =>
+                    day.replaceAll("-", "") + "T" + s.replace(":", "") + "00";
                   events.push(
                     "BEGIN:VEVENT",
                     "UID:" + clean(key) + "-" + date + "@acadtrack",
                     "DTSTAMP:" + stamp,
                     "DTSTART:" + ts(start),
-                    ...(end ? ["DTEND:" + ts(end)] : []),
+                    ...(end ? ["DTEND:" + ts(end, endDate)] : []),
                     "SUMMARY:" + clean(title),
                     "END:VEVENT",
                   );
@@ -174,7 +182,12 @@ export function Calendar() {
                       t.id,
                       t.due.slice(0, 10),
                       t.due.slice(11, 16),
-                      "",
+                      /exam/i.test(t.type)
+                        ? examEnd(t.due, t.examDuration).slice(11)
+                        : "",
+                      /exam/i.test(t.type)
+                        ? examEnd(t.due, t.examDuration).slice(0, 10)
+                        : undefined,
                     );
                 saveFile(
                   [
@@ -225,12 +238,32 @@ export function Calendar() {
                 <span>{examLabel(r)}</span>
                 <small>
                   {r.due.slice(0, 10)} · {a.time(r.due.slice(11, 16))}
+                  {" · "}
+                  {r.examDuration || 60} min
                   {r.platform ? " · " + r.platform : ""}
                 </small>
               </button>
             ))}
         </div>
       )}
+      <div className="calendar-key" aria-label="Calendar legend">
+        {[
+          ["Exam", "#dfd4ff"],
+          ["Deadline", "#ffccd6"],
+          ["Study", "#c6e5ff"],
+          ["Event", "#fddbc7"],
+          ["Holiday", "#ffe3ab"],
+          [
+            "Class · subject color",
+            "linear-gradient(120deg,#acdecc 50%,#decafa 50%)",
+          ],
+        ].map(([name, color]) => (
+          <span key={name}>
+            <i style={{ background: color }} />
+            {name}
+          </span>
+        ))}
+      </div>
       <FullCalendar
         ref={calendar}
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
