@@ -1,0 +1,41 @@
+# Your first week in AcadTrack PH
+
+[Open the live planner](https://acadtrack-ph.pages.dev/) on a laptop and sign in with your verified account. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
+
+## 1. Choose the semester
+
+- **First visit** — Select **1. Student profile**. Fill in your preferred name, school, program, year and section. Set the time zone to `Asia/Manila` and click **Save changes**.
+- Select **2. Create semester**. Enter the semester and academic year, then copy the actual start and end dates from the school calendar. Save changes.
+- **Returning student** — Check the semester dropdown at the top before adding anything. If the semester already exists, select it. To change its dates, open **Settings → Semesters → Edit**. Use **+ New semester** only for a new term. Profile details are under **Settings → Edit profile**.
+
+## 2. Enter a recurring class
+
+Open **Subjects → Add class**. Copy the class code, subject name, component, units, room and instructor from your enrollment form. Set **Starts** and **Ends**, then select every **Meeting day** that shares that time and room. Click **Save changes**. Repeat for each class.
+
+This fictional example shows one three-unit subject with two components. Use your own codes, times and official unit split.
+
+| Field | Lecture | Laboratory |
+|---|---|---|
+| Class code | IT-101 | IT-101L |
+| Subject name | Programming 1 | Programming 1 Lab |
+| Component | Lecture | Lab |
+| Group code | IT-101 | IT-101 |
+| Units | 2 | 1 |
+| Meeting days | Monday and Wednesday | Friday |
+| Starts / Ends | 9:00 AM – 10:00 AM | 1:00 PM – 4:00 PM |
+| Room | Room 204 | Lab 2 |
+
+The directory should show **1 subject, 2 classes and 3 units** for this example alone. Each class code must be unique. The shared group code keeps components together. If your school lists one combined unit total, avoid counting that total twice. The form requires at least one unit per component. For an extra meeting with no separate credit, use a calendar event for each extra date.
+
+## 3. Check your work
+
+1. Open **Calendar** and use the arrows to reach a week inside the term. The example should appear on Monday, Wednesday and Friday. Go forward one week to confirm that the classes repeat.
+2. If a time or room is wrong, open **Subjects**, select the class code and click **Edit class**. Check AM/PM, selected weekdays and the semester dates.
+3. For one rescheduled meeting, use **Calendar → Add event** to record a **Cancellation** for the original date and class, then a **Makeup** for the replacement. A **Holiday** suppresses all regular classes that day.
+4. Open **Today** on a class day to review your next meeting. After entering the schedule, use **Settings → Download backup**. Keep the backup private.
+
+## Optional shortcut for an enrollment form
+
+Use **Subjects → Import enrollment** instead of manually re-entering the same classes. Choose a photo or PDF (up to four pages), or paste text and click **Read codes**. Compare every row with your form before clicking **Confirm subjects**. Missing information can be filled from a sample LNU timetable. Skip **Use sample LNU classes** for your real semester. Use **Manual entry** for any missing class.
+
+**+ Curriculum entry** tracks curriculum progress. Use **Add class** to put a subject on the weekly timetable.

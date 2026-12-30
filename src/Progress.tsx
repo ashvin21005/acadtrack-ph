@@ -1,0 +1,317 @@
+import { useState } from "react";
+import {
+  BarChart,
+  Bar,
+  CartesianGrid,
+  Tooltip,
+  XAxis,
+  YAxis,
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  PieChart,
+  Pie,
+} from "recharts";
+import {
+  useApp,
+  done,
+  overdue,
+  pct,
+  shift,
+  statuses,
+  fmt,
+  type Row,
+} from "./model";
+import { groupList } from "./Views";
+export function Progress() {
+  const a = useApp(),
+    { tasks, rows, classes, term, now, today, p } = a;
+  const [start, S] = useState(term.start),
+    [end, E] = useState(term.end),
+    [code, C] = useState(""),
+    [type, T] = useState("Requirements");
+  const inRange = (d: string) => d >= start && d < shift(end, 1),
+    match = (r: Row) => !code || r.code === code;
+  const ts = tasks.filter(
+      (t) =>
+        t.status !== "Cancelled" && match(t) && inRange(t.due || t.assigned),
+    ),
+    ds = ts.filter(done),
+    late = ds.filter((t) => t.due && t.finished > t.due),
+    on = ds.filter((t) => t.due && t.finished <= t.due);
+  const att = rows.filter(
+      (r) => r.kind === "attendance" && match(r) && inRange(r.date),
+    ),
+    logs = rows.filter((r) => r.kind === "log" && match(r) && inRange(r.date));
+  const valid = att.filter(
+    (t) =>
+      !["Cancelled", "Unrecorded", p.excludeExcused ? "Excused" : ""].includes(
+        t.status,
+      ),
+  );
+  const abs = classes.filter(
+    (c) =>
+      att.filter((t) => t.code === c.code && t.status === "Absent").length >=
+      p.threshold,
+  );
+  const summary = groupList(classes.filter(match)).map((g) => {
+    const l = ts.filter((t) => g.some((c) => t.code === c.code));
+    return {
+      name: g[0].code,
+      Done: l.filter(done).length,
+      Open: l.filter((t) => !done(t)).length,
+    };
+  });
+  const duration = Math.max(
+    1,
+    Math.ceil(((Date.parse(end) - Date.parse(start)) / 86400000 + 1) / 14),
+  );
+  const series = Array.from({ length: 14 }, (_, i) =>
+    shift(start, i * duration),
+  )
+    .filter((d) => d <= end)
+    .map((d) => ({
+      name: fmt(d),
+      Minutes: logs
+        .filter((t) => t.date >= d && t.date < shift(d, duration))
+        .reduce((n, t) => n + t.minutes, 0),
+      Completed: ds.filter(
+        (t) => t.finished >= d && t.finished < shift(d, duration),
+      ).length,
+    }));
+  const exam = ts.filter((t) => /exam|quiz/i.test(t.type)),
+    projects = ts.filter((t) => /project|research/i.test(t.type));
+  const statusCounts = statuses
+    .map((name, i) => ({
+      name,
+      value: ts.filter((t) => t.status === name).length,
+      fill: [
+        "#c1cddd",
+        "#e19848",
+        "#92aed0",
+        "#237454",
+        "#87cb92",
+        "#c28bcd",
+        "#aaa",
+      ][i],
+    }))
+    .filter((r) => r.value);
+  const by: Record<string, Row[]> = {
+    Requirements: ts,
+    Attendance: att,
+    "Study time": logs,
+    Exams: exam,
+    Projects: projects,
+    Submissions: ds,
+  };
+  const data = by[type],
+    fields =
+      type === "Attendance"
+        ? ["date", "code", "status", "notes"]
+        : type === "Study time"
+          ? ["date", "title", "code", "minutes"]
+          : [
+              "title",
+              "code",
+              "type",
+              "assigned",
+              "due",
+              "status",
+              "finished",
+              "scoreStatus",
+              "score",
+              "max",
+            ];
+  return (
+    <>
+      <div className="toolbar">
+        <input
+          aria-label="From"
+          type="date"
+          value={start}
+          onChange={(e) => e.target.value && S(e.target.value)}
+        />
+        <input
+          aria-label="Through"
+          type="date"
+          value={end}
+          onChange={(e) => e.target.value && E(e.target.value)}
+        />
+        <select onChange={(e) => C(e.target.value)}>
+          <option value="">All subjects</option>
+          {classes.map((c) => (
+            <option key={c.id}>{c.code}</option>
+          ))}
+        </select>
+        {[7, 30].map((n) => (
+          <button
+            key={n}
+            onClick={() => {
+              S(shift(today, 1 - n));
+              E(today);
+            }}
+          >
+            {n} days
+          </button>
+        ))}
+        <button
+          onClick={() => {
+            S(term.start);
+            E(term.end);
+          }}
+        >
+          Semester
+        </button>
+      </div>
+      <div className="toolbar">
+        {Object.keys(by).map((k) => (
+          <button
+            key={k}
+            className={type === k ? "active" : ""}
+            onClick={() => T(k)}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <div className="split">
+        <section>
+          <h2>
+            {ds.length} of {ts.length} tasks done
+          </h2>
+          <p>
+            By deadline, or assignment date if undated. Submitted work counts
+            without a score.
+          </p>
+          <p>
+            {on.length} on time · {late.length} late ·{" "}
+            {ts.filter((t) => overdue(t, now)).length} overdue
+          </p>
+          <ResponsiveContainer width="100%" height={225}>
+            <BarChart data={summary}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="name" fontSize={10} />
+              <YAxis allowDecimals={false} width={26} />
+              <Tooltip />
+              <Bar dataKey="Done" stackId="1" fill="#268763" />
+              <Bar dataKey="Open" stackId="1" fill="#d7c1fc" />
+            </BarChart>
+          </ResponsiveContainer>
+        </section>
+        <section>
+          <h2>Activity trends</h2>
+          <p>Minutes studied and completions for the filtered tasks</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <LineChart data={series}>
+              <XAxis dataKey="name" fontSize={11} />
+              <YAxis width={32} />
+              <Tooltip />
+              <Line dataKey="Minutes" stroke="#268763" />
+              <Line dataKey="Completed" stroke="#9773c5" />
+            </LineChart>
+          </ResponsiveContainer>
+          <p>
+            Attendance ·{" "}
+            {valid.length
+              ? pct(
+                  valid.filter(
+                    (r) =>
+                      r.status === "Present" ||
+                      (p.countLate && r.status === "Late"),
+                  ).length,
+                  valid.length,
+                ) + "%"
+              : "No data"}{" "}
+            · {valid.length} counted
+          </p>
+          {abs.map((c) => (
+            <p key={c.id} className="red">
+              {c.code} reached your absence threshold.
+            </p>
+          ))}
+        </section>
+      </div>
+      <section>
+        <div className="line">
+          <div className="grow">
+            <h2>Status breakdown</h2>
+            {statusCounts.map((x) => (
+              <p key={x.name}>
+                <span style={{ color: x.fill }}>●</span> {x.name} · {x.value}
+              </p>
+            ))}
+          </div>
+          <PieChart width={210} height={145}>
+            <Pie
+              data={statusCounts}
+              dataKey="value"
+              innerRadius={35}
+              outerRadius={65}
+            />
+            <Tooltip />
+          </PieChart>
+          <div className="grow">
+            <h2>Submission consistency</h2>
+            <p>
+              {on.length + late.length
+                ? pct(on.length, on.length + late.length) + "% on time"
+                : "No dated submissions"}
+            </p>
+            <p>
+              {ds.length - on.length - late.length} undated ·{" "}
+              {ts.filter((t) => t.status === "Needs revision").length} need
+              revision
+            </p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <div className="line">
+          <h2 className="grow">
+            {type} · {data.length}
+          </h2>
+          {["PDF", "Excel", "CSV"].map((t) => (
+            <button
+              key={t}
+              onClick={() =>
+                import("./reports")
+                  .then((m) => m.report(type, t, fields, data, start, end))
+                  .catch((e) => a.message(e.message))
+              }
+            >
+              {t}
+            </button>
+          ))}
+          <button onClick={() => window.print()}>Print</button>
+        </div>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                {fields.map((f) => (
+                  <th key={f}>{f}</th>
+                ))}
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((r) => (
+                <tr key={r.id}>
+                  {fields.map((f) => (
+                    <td key={f}>{String(r[f] ?? "—")}</td>
+                  ))}
+                  <td>
+                    <button onClick={() => a.open(r.kind, r)}>Edit</button>
+                    {r.kind === "attendance" && (
+                      <button onClick={() => a.remove(r)}>Delete</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}
