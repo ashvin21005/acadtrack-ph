@@ -1,4 +1,9 @@
-import { blankClass, printedUnits, readEnrollment } from "./enrollment";
+import {
+  planImport,
+  blankClass,
+  printedUnits,
+  readEnrollment,
+} from "./enrollment";
 import { useState } from "react";
 import { useApp, type Row, days, group } from "./model";
 import { sample } from "./data";
@@ -109,9 +114,20 @@ export function Scan() {
   const [source, setSource] = useState<Record<string, string>>({});
   const units = list.reduce((sum, r) => sum + r.units, 0);
   const mismatch = !!expected && units !== Number(expected);
-  const codes = [...list, ...a.classes].map((x) => x.code.trim().toUpperCase());
-  const duplicate = (r: Row) =>
-    codes.filter((x) => x === r.code.trim().toUpperCase()).length > 1;
+  const [updates, setUpdates] = useState<Record<string, string>>({});
+  const plan = planImport(list, a.classes, updates);
+  const changed = plan.flatMap((x) => (x.value ? [x.value] : []));
+  const kept = plan.filter((x) => x.keep).length;
+  const revised = plan.filter((x) => x.existing && x.value).length;
+  const firstIssue = plan.findIndex((x) => x.issue);
+  function jump(index: number) {
+    document
+      .getElementById("review-" + index)
+      ?.scrollIntoView({ block: "center" });
+  }
+  function choose(r: Row, target: string) {
+    setUpdates((old) => ({ ...old, [r.id]: target }));
+  }
   function parse(t: string) {
     const out = readEnrollment(t, a.term.id);
     L(out);
@@ -126,6 +142,7 @@ export function Scan() {
   return (
     <>
       <h2>Review enrollment</h2>
+      <p>Semester · {a.term.title}</p>
       <p>
         Upload a clear photo or up to four PDF pages. Include the total units.
         Scans stay on this device. Only confirmed classes are saved.
@@ -192,6 +209,7 @@ export function Scan() {
           <label>
             Printed total units
             <input
+              id="review-total"
               type="number"
               min="0"
               step="any"
@@ -211,24 +229,77 @@ export function Scan() {
               No total to compare. Check the number of rows and units manually.
             </p>
           )}
-          {list.some(duplicate) && (
-            <p role="alert">
-              Repeated codes found. Check marked rows and existing classes. Give
-              separate components unique codes and the same group.
+          <p>
+            {changed.length - revised} new · {kept} kept · {revised} updates
+          </p>
+          {kept > 0 && (
+            <p>
+              Matching classes in this semester stay unchanged. Choose “Update
+              class” on a row to use its uploaded details.
             </p>
+          )}
+          {firstIssue >= 0 && (
+            <div className="line">
+              Review
+              {plan.map(
+                (x, i) =>
+                  x.issue && (
+                    <button key={i} onClick={() => jump(i)}>
+                      Row {i + 1}
+                    </button>
+                  ),
+              )}
+            </div>
           )}
         </>
       )}
       {list.map((r, index) => {
+        const { existing, keep, issue, repeated } = plan[index];
         function edit(key: string, v: any) {
+          if (key === "code") choose(r, "");
           L(list.map((x) => (x === r ? { ...x, [key]: v } : x)));
         }
         return (
           <section key={r.id}>
-            <strong>
-              Row {index + 1} · {source[r.id] || r.code || "Check code"}
+            <strong id={"review-" + index}>
+              Row {index + 1} · {r.code || "Check code"}
             </strong>
-            {duplicate(r) && <p role="alert">Repeated class code</p>}
+            {source[r.id] && source[r.id] !== r.code && (
+              <p>Scanned as {source[r.id]}</p>
+            )}
+            {issue && <p role="alert">{issue}</p>}
+            {existing && !repeated && (
+              <div>
+                <p>
+                  Saved · {existing.title} · {existing.units} units
+                  <br />
+                  {existing.days.map((d: number) => days[d]).join(" / ")} ·{" "}
+                  {existing.start}–{existing.end} · {existing.room}{" "}
+                  {existing.instructor}
+                </p>
+                <div className="line">
+                  <button
+                    className={keep ? "active" : ""}
+                    aria-pressed={keep}
+                    onClick={() => choose(r, "")}
+                  >
+                    Keep saved
+                  </button>
+                  <button
+                    className={!keep ? "active" : ""}
+                    aria-pressed={!keep}
+                    onClick={() => choose(r, existing.id)}
+                  >
+                    Update class
+                  </button>
+                </div>
+                <p>
+                  {keep
+                    ? "Uploaded details below will be skipped."
+                    : "Uploaded details below will update this class."}
+                </p>
+              </div>
+            )}
             {r.group && !r.code && r.type === "Lecture" && (
               <p>
                 Check the missing code against the matching lab.{" "}
@@ -245,15 +316,6 @@ export function Scan() {
                   Use {r.group}L
                 </button>
               </p>
-            )}
-            {(!r.units ||
-              !r.days.length ||
-              !r.start ||
-              !r.end ||
-              r.start >= r.end ||
-              !r.code.trim() ||
-              !r.title.trim()) && (
-              <p>Complete missing class details before saving.</p>
             )}
             <div className="fields">
               {[
@@ -322,41 +384,45 @@ export function Scan() {
         Add missing row
       </button>
       <footer>
-        {list.length} classes · {list.reduce((s, t) => s + t.units, 0)} units
+        <span>
+          {list.length} classes · {units} units
+        </span>
         <button
           className="primary"
-          disabled={!list.length || busy || mismatch || list.some(duplicate)}
-          onClick={() => {
-            const codes = [...list, ...a.classes].map((x) =>
-              x.code.trim().toUpperCase(),
-            );
-            if (
-              new Set(codes).size !== codes.length ||
-              list.some(
-                (x) =>
-                  !x.title.trim() ||
-                  !x.code.trim() ||
-                  !x.days.length ||
-                  x.units <= 0 ||
-                  !x.start ||
-                  x.start >= x.end,
-              )
-            ) {
-              alert("Check duplicates, titles, units, meeting days and times.");
+          disabled={!list.length || busy}
+          onClick={async () => {
+            if (mismatch) {
+              document.getElementById("review-total")?.focus();
               return;
             }
-            a.put(
-              ...list.map((r) => ({
-                ...r,
-                group: r.group?.trim().toUpperCase() || "",
-                code: r.code.trim().toUpperCase(),
-              })),
-            )
-              .then(a.close)
-              .catch(() => {});
+            if (firstIssue >= 0) {
+              jump(firstIssue);
+              return;
+            }
+            if (!changed.length) {
+              a.close();
+              return;
+            }
+            B(true);
+            try {
+              await a.put(...changed);
+              a.close();
+            } catch (e: any) {
+              alert(e.message);
+            } finally {
+              B(false);
+            }
           }}
         >
-          Confirm subjects
+          {mismatch
+            ? "Check total"
+            : firstIssue >= 0
+              ? "Review row " + (firstIssue + 1)
+              : !changed.length
+                ? "Done"
+                : revised
+                  ? "Save changes"
+                  : "Confirm subjects"}
         </button>
       </footer>
     </>

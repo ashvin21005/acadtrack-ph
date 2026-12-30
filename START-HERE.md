@@ -40,4 +40,6 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 
 Use **Subjects → Import enrollment** instead of manually re-entering the same classes. Choose a photo or PDF (up to four pages), or paste text and click **Read codes**. Compare every row with your form before clicking **Confirm subjects**. Compare the number of class rows and units to the printed form. If the total is missing, type it into **Printed total units**. Use **Add missing row** for skipped classes. Review suggested group codes, correct any duplicate codes and check lecture and lab times separately. A lab indicator is not an extra unit. Skip **Use sample LNU classes** for your real semester.
 
+**Uploading again?** Check the semester name first. **Keep saved** leaves a matching class unchanged. Select **Update class** only for rows whose saved details need correcting, then **Save changes**. If the upload repeats a code within the form, tap **Review row** to check the two entries. Verify suggested lab codes with your school before accepting them. **Done** means there are no changes to save.
+
 **+ Curriculum entry** tracks curriculum progress. Use **Add class** to put a subject on the weekly timetable.

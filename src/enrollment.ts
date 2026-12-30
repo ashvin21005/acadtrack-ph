@@ -152,3 +152,57 @@ export function readEnrollment(text: string, term: string) {
   }
   return rows;
 }
+
+const normalized = (code: string) => code.trim().toUpperCase();
+
+// Compare only against the active semester. Keep the identity of updated
+// classes so attendance, tasks and custom settings stay attached.
+export function planImport(
+  rows: Row[],
+  saved: Row[],
+  updates: Record<string, string>,
+) {
+  return rows.map((row, i) => {
+    const code = normalized(row.code);
+    const matches = saved.filter(
+      (x) => code && x.term === row.term && normalized(x.code) === code,
+    );
+    const existing = matches.length === 1 ? matches[0] : undefined;
+    const repeats = rows.flatMap((other, j) =>
+      i !== j && code && normalized(other.code) === code ? [j + 1] : [],
+    );
+    const keep = !!existing && updates[row.id] !== existing.id;
+    const issue = repeats.length
+      ? "Also in row " + repeats.join(", ") + ". Check both codes."
+      : matches.length > 1
+        ? "Multiple saved classes use this code. Check Subjects."
+        : !keep &&
+            (!code ||
+              !row.title.trim() ||
+              !(row.units > 0) ||
+              !row.days.length ||
+              !row.start ||
+              !row.end ||
+              row.start >= row.end)
+          ? "Check the code, title, units, days and times."
+          : "";
+    const value =
+      keep || issue
+        ? null
+        : existing
+          ? {
+              ...existing,
+              title: row.title.trim(),
+              units: row.units,
+              days: row.days,
+              type: row.type,
+              start: row.start,
+              end: row.end,
+              room: row.room?.trim() || existing.room,
+              instructor: row.instructor?.trim() || existing.instructor,
+              group: row.group?.trim().toUpperCase() || existing.group,
+            }
+          : { ...row, code, group: row.group?.trim().toUpperCase() || "" };
+    return { existing, keep, issue, value, repeated: repeats.length > 0 };
+  });
+}
