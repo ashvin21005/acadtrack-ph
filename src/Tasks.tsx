@@ -38,7 +38,7 @@ export function Bar({ value }: { value: number }) {
 export function TaskLine({ t }: { t: Row }) {
   const a = useApp();
   return (
-    <div className="entry">
+    <div className="entry task-line">
       <input
         type="checkbox"
         checked={done(t)}
@@ -103,7 +103,9 @@ function Lane({ status, list }: { status: string; list: Row[] }) {
 export function Tasks() {
   const a = useApp(),
     { tasks, classes, open, selected, select, now, term } = a;
-  const [view, V] = useState("Table"),
+  const [view, V] = useState(() =>
+      matchMedia("(max-width: 800px)").matches ? "List" : "Table",
+    ),
     [q, Q] = useState(""),
     [filter, F] = useState("Active"),
     [choice, C] = useState<string[]>([]),

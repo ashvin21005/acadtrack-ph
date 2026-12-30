@@ -1,9 +1,9 @@
 # AcadTrack PH
 
-[Open AcadTrack PH](https://acadtrack-ph.pages.dev/) · [Set up your subjects and weekly schedule](START-HERE.md)
+[Open AcadTrack PH](https://acadtrack-ph.pages.dev/) · [Set up your subjects and weekly schedule](START-HERE.md) · [Mobile preview](preview/Mobile.png)
 
 ![Running desktop demo](preview/Today.png)
-A desktop academic planner for one private workspace per student. The local demo uses an illustrative third-year BSIT load from Leyte Normal University, with seven groups, twelve class components and 21 units. No enrollment photo, student ID, payment information or personal credentials are included. The assignments, dates and progress are examples. Check the timetable before relying on it.
+A responsive academic planner for one private workspace per student. The local demo uses an illustrative third-year BSIT load from Leyte Normal University, with seven groups, twelve class components and 21 units. No enrollment photo, student ID, payment information or personal credentials are included. The assignments, dates and progress are examples. Check the timetable before relying on it.
 
 **Start with the demo.** You need a current desktop browser, Node.js 22.12+ or 24 LTS and npm. The first install requires internet. Extract the ZIP, open the folder containing package.json in VS Code, and use its terminal.
 
@@ -35,7 +35,7 @@ Without Supabase settings, development mode uses this browser's local storage. A
 
 ## Implementation notes
 
-- React, TypeScript, Vite, Tailwind, a shadcn-style Radix button, Lucide, TanStack Table, dnd-kit, FullCalendar, Recharts and browser-side export libraries. Inter is bundled. Built for desktop windows at least 1000 px wide. No mobile app, service worker, offline queue or PWA.
+- React, TypeScript, Vite, Tailwind, a shadcn-style Radix button, Lucide, TanStack Table, dnd-kit, FullCalendar, Recharts and browser-side export libraries. Inter is bundled. Phone and tablet layouts use a bottom navigation bar. Wide tables and boards scroll inside their panels. The app runs in the browser and requires a connection to sync.
 - src/main.tsx handles auth, navigation, dialogs and workspace writes. src/Editor.tsx contains form definitions. src/data.ts contains the editable example. supabase/functions/_shared/core.ts is used by both the frontend and reminder service.
 - The cloud version deliberately stores one versioned JSONB document per account instead of dozens of relational tables. Postgres enforces owner-only reads. Updates use an authenticated compare-and-swap RPC with a 3 MB document cap. Binary attachments are separate. A stale client must reload and redo its unsaved edit. Realtime signals newer saves. This design favors personal use and small pilots, since writes replace the whole document and reminders read opted-in workspaces.
 - Academic timestamps are local wall-clock times in the chosen zone. Use a consistent timezone. The priority index uses urgency (40), importance (25), estimated time pressure (20) and remaining checklist work (15). It is a planning heuristic. If estimates are missing the default is 30 minutes. It cannot predict learning outcomes.
@@ -52,4 +52,4 @@ npm run build
 
 Tests use Node's built-in test runner and an embedded PostgreSQL engine with mocked authentication roles. They do not need your database credentials. Large optional library chunks may produce a build advisory. OCR, PDF processing, calendar, reports and charts load on demand.
 
-For browser checks, start an unconfigured demo at http://127.0.0.1:5173 using `npm run dev -- --host 127.0.0.1`. In another terminal run `npx playwright install chromium` and `npm run test:desktop`. The test uses its own disposable browser profile. CHROMIUM_PATH can point to an installed executable. Do not run against a live account. See [TESTING.md](TESTING.md) for coverage and cloud checks.
+For browser checks, start an unconfigured demo at http://127.0.0.1:5173 using `npm run dev -- --host 127.0.0.1`. In another terminal run `npx playwright install chromium` and `npm run test:desktop`. The test uses its own disposable browser profile. CHROMIUM_PATH can point to an installed executable. Do not run against a live account. Run `node tests/responsive.mjs` against the same local demo for 320, 390, 768 and 1366 px checks. See [TESTING.md](TESTING.md) for coverage and cloud checks.

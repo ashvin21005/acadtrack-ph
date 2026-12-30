@@ -12,12 +12,15 @@ import {
   Bell,
   Plus,
   PanelLeft,
+  LayoutGrid,
+  Cloud,
   LogOut,
   X,
   SlidersHorizontal,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "./style.css";
+import "./workspace.css";
 import {
   Context,
   dateIn,
@@ -167,9 +170,15 @@ function Workspace({ user }: { user: string }) {
     if (
       db &&
       !db.terms.length &&
-      !["profile", "term", "prefs", "reminders", "widgets", "inbox"].includes(
-        kind,
-      )
+      ![
+        "menu",
+        "profile",
+        "term",
+        "prefs",
+        "reminders",
+        "widgets",
+        "inbox",
+      ].includes(kind)
     ) {
       M("Set up a semester first.");
       return;
@@ -305,6 +314,24 @@ function Workspace({ user }: { user: string }) {
     tag,
     time,
   };
+  const navigate = (n: string, i: number) => {
+    const Icon = icons[i];
+    return (
+      <button
+        key={n}
+        aria-current={page === n ? "page" : undefined}
+        onClick={() => go(n)}
+      >
+        <Icon size={20} />
+        {n}
+      </button>
+    );
+  };
+  const logout = async () => {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("focus:" + user)) localStorage.removeItem(k);
+    await cloud!.auth.signOut();
+  };
   const View = views[page],
     list = alerts(db, now),
     unread = list.filter((r) => !p.read.includes(r.key));
@@ -351,13 +378,7 @@ function Workspace({ user }: { user: string }) {
             </p>
           </div>
           {cloud ? (
-            <button
-              onClick={async () => {
-                for (const k of Object.keys(localStorage))
-                  if (k.startsWith("focus:" + user)) localStorage.removeItem(k);
-                await cloud!.auth.signOut();
-              }}
-            >
+            <button onClick={logout}>
               <LogOut size={18} />
               <span>Sign out</span>
             </button>
@@ -365,8 +386,24 @@ function Workspace({ user }: { user: string }) {
             <small>LOCAL DEMO</small>
           )}
         </aside>
-        <main>
+        <nav className="mobile-tabs" aria-label="Planner">
+          {Object.keys(views).slice(0, 4).map(navigate)}
+          <button
+            className={Object.keys(views).indexOf(page) > 3 ? "current" : ""}
+            onClick={() => open("menu")}
+          >
+            <LayoutGrid size={20} />
+            More
+          </button>
+        </nav>
+        <main data-page={page}>
           <header>
+            <img
+              className="mobile-mark"
+              src="/book.svg"
+              width="32"
+              alt="AcadTrack PH"
+            />
             <button title="Toggle sidebar" onClick={() => F(!fold)}>
               <PanelLeft size={19} />
             </button>
@@ -386,7 +423,8 @@ function Workspace({ user }: { user: string }) {
               ))}
             </select>
             <span className="grow" />
-            <small>
+            <small className="sync">
+              <Cloud size={15} />
               {saving
                 ? "Saving…"
                 : cloud
@@ -394,8 +432,10 @@ function Workspace({ user }: { user: string }) {
                   : "Local demo · sample records"}
             </small>
             <button title="Notifications" onClick={() => open("inbox")}>
-              <Bell size={18} />
-              {unread.length || ""}
+              <Bell size={19} />
+              {!!unread.length && (
+                <span className="unread">{unread.length}</span>
+              )}
             </button>
             <button title="Quick add · Alt+N" onClick={() => open("quick")}>
               <Plus size={18} />
@@ -469,7 +509,25 @@ function Workspace({ user }: { user: string }) {
             </button>
             {msg && <div role="alert">{msg}</div>}
             <Suspense fallback="Loading…">
-              {kind === "quick" ? (
+              {kind === "menu" ? (
+                <>
+                  <h2>More</h2>
+                  <div className="menu-links">
+                    {Object.keys(views)
+                      .slice(4)
+                      .map((n, i) => navigate(n, i + 4))}
+                  </div>
+                  <div className="between">
+                    <strong>{p.name}</strong>
+                    {cloud && (
+                      <button onClick={logout}>
+                        <LogOut size={17} />
+                        Sign out
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : kind === "quick" ? (
                 <>
                   <h2>Quick add</h2>
                   <div className="fields">

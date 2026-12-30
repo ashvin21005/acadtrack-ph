@@ -1,5 +1,16 @@
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
+import {
+  CalendarDays,
+  Clock3,
+  ListChecks,
+  NotebookPen,
+  Bell,
+  Timer,
+  BookOpen,
+  CheckCheck,
+  ArrowUpRight,
+} from "lucide-react";
 import { useState } from "react";
 import {
   useApp,
@@ -24,6 +35,24 @@ export const groupList = (classes: Row[]) =>
   Array.from(new Set(classes.map(group))).map((code) =>
     classes.filter((c) => group(c) === code),
   );
+const tileIcons: Record<string, typeof Bell> = {
+  "Next class": Clock3,
+  Priorities: ListChecks,
+  Schedule: CalendarDays,
+  "Recent work": CheckCheck,
+  "Study time": Timer,
+  Semester: BookOpen,
+  Reminders: Bell,
+};
+function TileTitle({ name }: { name: string }) {
+  const Icon = tileIcons[name] || NotebookPen;
+  return (
+    <h2>
+      <Icon size={18} />
+      {name}
+    </h2>
+  );
+}
 export function Today() {
   const a = useApp(),
     { today, now, p, rows, term, open, tasks, go } = a;
@@ -40,6 +69,13 @@ export function Today() {
     upcoming = schedule.find(
       (e) => e.kind === "class" && e.end > now.slice(11),
     );
+  const until = upcoming
+    ? Math.ceil(
+        (Date.parse(today + "T" + upcoming.start + "Z") -
+          Date.parse(now + "Z")) /
+          60000,
+      )
+    : 0;
   const elapsed = Math.max(
     0,
     Math.min(
@@ -68,15 +104,15 @@ export function Today() {
               ? complete + " of " + weekly.length + " tasks done"
               : "No deadlines this week"}
           </h2>
-          <Bar value={pct(complete, weekly.length)} />
+          {weekly.length > 0 && <Bar value={pct(complete, weekly.length)} />}
           <p>
             {todo.filter((t) => overdue(t, now)).length} overdue ·{" "}
             {todo.filter((t) => t.due?.startsWith(today)).length} due today ·{" "}
-            {todo.filter((t) => /exam|quiz/i.test(t.type)).length} exams &
-            quizzes
+            Exams & quizzes ·{" "}
+            {todo.filter((t) => /exam|quiz/i.test(t.type)).length}
           </p>
         </div>
-        <img src="/planner.svg" alt="" />
+        <img src="/campus.svg" alt="" />
       </div>
     ),
     "Next class": (
@@ -85,16 +121,21 @@ export function Today() {
           <>
             {a.tag(upcoming.code)}
             <h3>{a.classes.find((c) => c.code === upcoming.code)?.title}</h3>
-            {a.time(upcoming.start)} – {a.time(upcoming.end)} · {upcoming.room}{" "}
-            {upcoming.start <= now.slice(11)
-              ? "In class"
-              : "In " +
-                Math.ceil(
-                  (Date.parse(today + "T" + upcoming.start + "Z") -
-                    Date.parse(now + "Z")) /
-                    60000,
-                ) +
-                " min"}
+            <div>
+              {a.time(upcoming.start)} – {a.time(upcoming.end)}
+              {upcoming.room && " · " + upcoming.room}
+            </div>
+            <small>
+              {until <= 0
+                ? "In class"
+                : until < 60
+                  ? "Starts in " + until + " min"
+                  : "Starts in " +
+                    Math.floor(until / 60) +
+                    "h " +
+                    (until % 60) +
+                    "m"}
+            </small>
           </>
         ) : (
           <p>No more classes today.</p>
@@ -196,23 +237,65 @@ export function Today() {
     ),
   };
   return (
-    <div className="dash">
-      {(p.widgets as string[]).map((n) => (
-        <section
-          key={n}
-          className={
-            n === "Weekly progress"
-              ? "banner"
-              : p.wide?.includes(n)
-                ? "full"
-                : ""
-          }
-        >
-          {n !== "Weekly progress" && <h2>{n}</h2>}
-          {panels[n]}
-        </section>
-      ))}
-    </div>
+    <>
+      <div className="overview">
+        {[
+          {
+            title: "Subjects",
+            value: groupList(a.classes).length,
+            Icon: BookOpen,
+            to: "Subjects",
+          },
+          {
+            title: "Classes today",
+            value: schedule.filter((x) => x.kind === "class").length,
+            Icon: CalendarDays,
+            to: "Calendar",
+          },
+          {
+            title: "Open tasks",
+            value: todo.length,
+            Icon: ListChecks,
+            to: "Tasks",
+          },
+          {
+            title: "Study today",
+            value: study + " min",
+            Icon: Timer,
+            to: "Study",
+          },
+        ].map(({ title, value, Icon, to }) => (
+          <button key={title} onClick={() => go(to)}>
+            <span>
+              <Icon size={21} />
+            </span>
+            <div>
+              <small>{title}</small>
+              <strong>{value}</strong>
+            </div>
+            <ArrowUpRight size={15} />
+          </button>
+        ))}
+      </div>
+      <div className="dash">
+        {(p.widgets as string[]).map((n) => (
+          <section
+            key={n}
+            data-widget={n}
+            className={
+              n === "Weekly progress"
+                ? "banner"
+                : p.wide?.includes(n)
+                  ? "full"
+                  : ""
+            }
+          >
+            {n !== "Weekly progress" && <TileTitle name={n} />}
+            {panels[n]}
+          </section>
+        ))}
+      </div>
+    </>
   );
 }
 export function Widgets() {
@@ -272,6 +355,15 @@ export function Widgets() {
 export function Subjects() {
   const a = useApp(),
     { classes, selected, select, rows, tasks, open, go } = a;
+  const choose = (code: string) => {
+    select(code);
+    if (matchMedia("(max-width: 800px)").matches)
+      requestAnimationFrame(() =>
+        document
+          .getElementById("class-details")
+          ?.scrollIntoView({ block: "start" }),
+      );
+  };
   const c = classes.find((x) => x.code === selected),
     groups = groupList(classes),
     courses = rows.filter((r) => r.kind === "course"),
@@ -292,16 +384,25 @@ export function Subjects() {
           {groups.map((g) => (
             <div key={g[0].code} className="entry">
               <div className="grow">
-                <button className="plain" onClick={() => select(g[0].code)}>
+                <button className="plain" onClick={() => choose(g[0].code)}>
                   {g[0].title}
                 </button>
-                <p>{g.map((t) => t.type).join(" + ")}</p>
+                <p>
+                  {g.map((t) => t.type).join(" + ")} · {units(g)} units
+                </p>
+                {g.map((t) => (
+                  <div key={t.id} className="class-time">
+                    {t.type} · {t.days.map((d: number) => days[d]).join("/")} ·{" "}
+                    {a.time(t.start)} – {a.time(t.end)}{" "}
+                    {t.room && "· " + t.room}
+                  </div>
+                ))}
               </div>
               {g.map((t) => (
                 <button
                   className={"chip " + (selected === t.code ? "chosen" : "")}
                   key={t.id}
-                  onClick={() => select(t.code)}
+                  onClick={() => choose(t.code)}
                 >
                   {a.tag(t.code)}
                 </button>
@@ -312,7 +413,7 @@ export function Subjects() {
             <p>Add a class or import your enrollment form.</p>
           )}
         </section>
-        <section>
+        <section id="class-details">
           {c ? (
             <>
               <div className="between">

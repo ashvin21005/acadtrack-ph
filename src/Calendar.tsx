@@ -89,15 +89,24 @@ export function Calendar() {
       </div>
       <FullCalendar
         plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
-        initialView="timeGridWeek"
-        initialDate={a.term.archived ? a.term.start : a.today}
+        initialView={
+          matchMedia("(max-width: 680px)").matches
+            ? "timeGridDay"
+            : "timeGridWeek"
+        }
+        initialDate={
+          a.term.archived || a.today < a.term.start || a.today > a.term.end
+            ? a.term.start
+            : a.today
+        }
         firstDay={a.p.week === "Monday" ? 1 : 0}
         headerToolbar={{
           left: "prev,next today",
           center: "title",
           right: "timeGridDay,timeGridWeek,dayGridMonth",
         }}
-        height={640}
+        height="auto"
+        contentHeight={610}
         scrollTime="07:00:00"
         allDayText="Due"
         slotMinTime="00:00:00"

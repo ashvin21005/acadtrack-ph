@@ -1,6 +1,8 @@
 # Your first week in AcadTrack PH
 
-[Open the live planner](https://acadtrack-ph.pages.dev/) on a laptop and sign in with your verified account. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
+[Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in with your verified account. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
+
+On a phone, use the bottom bar for **Today**, **Subjects**, **Tasks** and **Calendar**. Tap **More** to reach **Study**, **Progress**, **Resources**, **Settings** or **Sign out**. The semester selector stays at the top. On a laptop, use the sidebar.
 
 ## 1. Choose the semester
 
@@ -29,7 +31,7 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 
 ## 3. Check your work
 
-1. Open **Calendar** and use the arrows to reach a week inside the term. The example should appear on Monday, Wednesday and Friday. Go forward one week to confirm that the classes repeat.
+1. Open **Calendar**, choose **week** if needed and use the arrows to reach a week inside the term. The example should appear on Monday, Wednesday and Friday. Go forward one week to confirm that the classes repeat.
 2. If a time or room is wrong, open **Subjects**, select the class code and click **Edit class**. Check AM/PM, selected weekdays and the semester dates.
 3. For one rescheduled meeting, use **Calendar → Add event** to record a **Cancellation** for the original date and class, then a **Makeup** for the replacement. A **Holiday** suppresses all regular classes that day.
 4. Open **Today** on a class day to review your next meeting. After entering the schedule, use **Settings → Download backup**. Keep the backup private.
