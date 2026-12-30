@@ -10,9 +10,13 @@ export function Auth({ reset = false, finish = () => {} }) {
     forgot = mode === "Reset password",
     signup = mode === "Register";
   const [visible, show] = useState(false);
+  const [revealConfirm, toggleConfirm] = useState(false);
+  const [mismatch, warn] = useState(false);
   const switchTo = (next: string) => {
     set(next);
     show(false);
+    toggleConfirm(false);
+    warn(false);
     note("");
   };
   const title = reset
@@ -47,8 +51,17 @@ export function Auth({ reset = false, finish = () => {} }) {
         <form
           className="access-form"
           aria-label={mode}
+          onInput={(e) => {
+            if (!signup) return;
+            const values = new FormData(e.currentTarget);
+            warn(
+              !!values.get("confirm") &&
+                values.get("confirm") !== values.get("password"),
+            );
+          }}
           onSubmit={async (e) => {
             e.preventDefault();
+            if (busy) return;
             wait(true);
             note("");
             const f = new FormData(e.currentTarget),
@@ -56,6 +69,13 @@ export function Auth({ reset = false, finish = () => {} }) {
               password = String(f.get("password")),
               auth = cloud!.auth;
             try {
+              if (signup && password !== f.get("confirm")) {
+                warn(true);
+                e.currentTarget
+                  .querySelector<HTMLInputElement>("#access-confirm")
+                  ?.focus();
+                return;
+              }
               const result = reset
                 ? await auth.updateUser({ password })
                 : login
@@ -73,7 +93,15 @@ export function Auth({ reset = false, finish = () => {} }) {
               if (reset) {
                 history.replaceState(null, "", "/");
                 finish();
-              } else if (!login) note("Check your email for the next step.");
+              } else if (forgot)
+                note("Check your email for a password reset link.");
+              else if (
+                signup &&
+                !("session" in result.data && result.data.session)
+              )
+                note(
+                  "No session yet. Check your email for a confirmation link or sign in if you already have an account.",
+                );
             } catch (e: any) {
               note(e.message);
             } finally {
@@ -137,6 +165,44 @@ export function Auth({ reset = false, finish = () => {} }) {
                   {visible ? <EyeOff size={19} /> : <Eye size={19} />}
                 </button>
               </div>
+            </div>
+          )}
+          {signup && (
+            <div>
+              <div className="access-row">
+                <label htmlFor="access-confirm">Confirm password</label>
+              </div>
+              <div className="access-field">
+                <LockKeyhole size={19} aria-hidden="true" />
+                <input
+                  id="access-confirm"
+                  name="confirm"
+                  type={revealConfirm ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  required
+                  aria-invalid={mismatch}
+                  aria-describedby={mismatch ? "password-warning" : undefined}
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    revealConfirm ? "Hide confirmation" : "Show confirmation"
+                  }
+                  onClick={() => toggleConfirm(!revealConfirm)}
+                >
+                  {revealConfirm ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
+              {mismatch && (
+                <p
+                  id="password-warning"
+                  role="alert"
+                  className="access-message"
+                >
+                  Passwords do not match. Please re-enter your password.
+                </p>
+              )}
             </div>
           )}
           {msg && (

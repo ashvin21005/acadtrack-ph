@@ -1,6 +1,6 @@
 # Your first week in AcadTrack PH
 
-[Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in with your verified account. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
+[Open the live planner](https://acadtrack-ph.pages.dev/) on your phone or laptop and sign in or select **Create account**. Check the spelling of your email and enter the same password twice. When the service returns a session, the Today dashboard opens automatically. Keep your enrollment form handy. You can use the planner without Brevo or a local installation.
 
 On a phone, use the bottom bar for **Today**, **Subjects**, **Tasks** and **Calendar**. Tap **More** to reach **Study**, **Progress**, **Resources**, **Settings** or **Sign out**. The semester selector stays at the top. On a laptop, use the sidebar.
 
@@ -38,6 +38,6 @@ The directory should show **1 subject, 2 classes and 3 units** for this example 
 
 ## Optional shortcut for an enrollment form
 
-Use **Subjects → Import enrollment** instead of manually re-entering the same classes. Choose a photo or PDF (up to four pages), or paste text and click **Read codes**. Compare every row with your form before clicking **Confirm subjects**. Missing information can be filled from a sample LNU timetable. Skip **Use sample LNU classes** for your real semester. Use **Manual entry** for any missing class.
+Use **Subjects → Import enrollment** instead of manually re-entering the same classes. Choose a photo or PDF (up to four pages), or paste text and click **Read codes**. Compare every row with your form before clicking **Confirm subjects**. Compare the number of class rows and units to the printed form. If the total is missing, type it into **Printed total units**. Use **Add missing row** for skipped classes. Review suggested group codes, correct any duplicate codes and check lecture and lab times separately. A lab indicator is not an extra unit. Skip **Use sample LNU classes** for your real semester.
 
 **+ Curriculum entry** tracks curriculum progress. Use **Add class** to put a subject on the weekly timetable.

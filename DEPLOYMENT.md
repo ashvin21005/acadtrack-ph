@@ -68,10 +68,10 @@ For testing add the equivalent localhost URLs only if needed. Avoid broad wildca
 
 ## 5. Configure authentication email
 
-1. In Supabase → Authentication → Providers enable Email, confirmation and an appropriate password policy. Keep confirmation enabled. Supabase's default test sender has strict recipient and rate restrictions. See [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
+1. In Supabase → Authentication → Providers enable Email and an appropriate password policy. For immediate dashboard access, turn off **Confirm email** in the signup settings. This allows unverified addresses. Enable confirmation if the deployment requires proof of email ownership. Supabase's default test sender has strict recipient and rate restrictions. See [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
 2. On [Brevo](https://www.brevo.com/) create a free account, verify a sender you control and complete any required account checks. If sender approval requires a domain you cannot provide, skip email and use step 6. Do not purchase a domain for this guide.
 3. In Brevo SMTP & API obtain the SMTP server, port, login and SMTP key. In Supabase Authentication → Emails → SMTP Settings enable custom SMTP, enter the verified From address, display name AcadTrack PH and the supplied SMTP credentials. An SMTP key and a Brevo API key serve different functions.
-4. Register on the deployed site. Confirm the email and log in. Try Reset password, follow the emailed link and set a new password. If you only want one student account, turn off new user signup after creation. Check sender logs and spam if messages do not arrive.
+4. Register on the deployed site. Expect Today to open immediately when email confirmation is disabled. Otherwise confirm the email and log in. Try Reset password, follow the emailed link and set a new password. If you only want one student account, turn off new user signup after creation. Check sender logs and spam if messages do not arrive.
 
 ## 6. Optional Google sign-in
 

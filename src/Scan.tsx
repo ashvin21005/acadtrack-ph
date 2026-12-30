@@ -1,6 +1,6 @@
-import { parseLine } from "./enrollment";
+import { blankClass, printedUnits, readEnrollment } from "./enrollment";
 import { useState } from "react";
-import { useApp, id, type Row, days } from "./model";
+import { useApp, type Row, days, group } from "./model";
 import { sample } from "./data";
 async function recognize(file: File, note: (s: string) => void) {
   if (file.size > 12 * 1024 * 1024)
@@ -13,6 +13,33 @@ async function recognize(file: File, note: (s: string) => void) {
         logger: (m) =>
           note(m.status + " " + Math.round(m.progress * 100) + "%"),
       });
+      await worker.setParameters({
+        tessedit_pageseg_mode: "6",
+        preserve_interword_spaces: "1",
+      });
+    }
+    if (image instanceof File) {
+      const bitmap = await createImageBitmap(image);
+      try {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(
+          bitmap.width > bitmap.height * 2 ? 3 : 2,
+          3200 / Math.max(bitmap.width, bitmap.height),
+        );
+        canvas.width = bitmap.width * scale;
+        canvas.height = bitmap.height * scale;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.filter =
+          scale === 3
+            ? "grayscale(1) contrast(300%)"
+            : "grayscale(1) contrast(180%)";
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        image = canvas;
+      } finally {
+        bitmap.close();
+      }
     }
     return (await worker.recognize(image)).data.text;
   }
@@ -28,10 +55,34 @@ async function recognize(file: File, note: (s: string) => void) {
     for (let i = 1; i <= Math.min(doc.numPages, 4); i++) {
       const page = await doc.getPage(i),
         content = await page.getTextContent(),
-        raw = content.items
-          .map((x: any) => x.str + (x.hasEOL ? "\n" : " "))
-          .join("");
-      if (raw.trim().length > 50) text += raw + "\n";
+        cells = content.items
+          .filter((x: any) => x.str?.trim())
+          .map((x: any) => ({
+            x: x.transform[4],
+            y: x.transform[5],
+            text: x.str,
+            height: x.height,
+          }))
+          .sort((a, b) => b.y - a.y);
+      const lines: (typeof cells)[] = [];
+      for (const cell of cells) {
+        const last = lines.at(-1);
+        if (
+          last &&
+          Math.abs(last[0].y - cell.y) <= Math.max(2, cell.height * 0.35)
+        )
+          last.push(cell);
+        else lines.push([cell]);
+      }
+      const raw = lines
+        .map((row) =>
+          row
+            .sort((a, b) => a.x - b.x)
+            .map((x) => x.text)
+            .join(" "),
+        )
+        .join("\n");
+      if (readEnrollment(raw, "").some((x) => x.units > 0)) text += raw + "\n";
       else {
         const canvas = document.createElement("canvas"),
           viewport = page.getViewport({
@@ -54,25 +105,30 @@ export function Scan() {
     [text, S] = useState(""),
     [msg, M] = useState(""),
     [busy, B] = useState(false);
-  const all = sample(a.term.id);
+  const [expected, setExpected] = useState("");
+  const [source, setSource] = useState<Record<string, string>>({});
+  const units = list.reduce((sum, r) => sum + r.units, 0);
+  const mismatch = !!expected && units !== Number(expected);
+  const codes = [...list, ...a.classes].map((x) => x.code.trim().toUpperCase());
+  const duplicate = (r: Row) =>
+    codes.filter((x) => x === r.code.trim().toUpperCase()).length > 1;
   function parse(t: string) {
-    const out: Row[] = [];
-    for (const line of t.split("\n")) {
-      const candidate = parseLine(line, a.term.id, all);
-      if (candidate && !out.some((x) => x.code === candidate.code))
-        out.push(candidate);
-    }
+    const out = readEnrollment(t, a.term.id);
     L(out);
-    M(out.length + " possible classes. Check all fields before saving.");
+    setExpected(printedUnits(t));
+    setSource(Object.fromEntries(out.map((r) => [r.id, r.code])));
+    M(
+      out.length
+        ? "Review codes, times and rooms against the original before saving."
+        : "No rows found. Crop the image to the schedule or add a row below.",
+    );
   }
   return (
     <>
       <h2>Review enrollment</h2>
       <p>
-        Read a photo or up to 4 PDF pages on this device. Review each field.
-        Recognizable rows fill times, units, days and rooms. Missing details for
-        known codes use the LNU sample timetable. Verify against your form
-        before saving.
+        Upload a clear photo or up to four PDF pages. Include the total units.
+        Scans stay on this device. Only confirmed classes are saved.
       </p>
       <input
         type="file"
@@ -81,6 +137,10 @@ export function Scan() {
         onChange={async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
+          e.target.value = "";
+          L([]);
+          S("");
+          setExpected("");
           B(true);
           M("Reading…");
           try {
@@ -96,25 +156,110 @@ export function Scan() {
       />
       <textarea
         placeholder="Or paste one course per line, e.g. IT-122L"
+        disabled={busy}
         value={text}
-        onChange={(e) => S(e.target.value)}
+        onChange={(e) => {
+          S(e.target.value);
+          L([]);
+          M("");
+          setExpected("");
+        }}
       />
       <div className="line">
-        <button onClick={() => parse(text)}>Read codes</button>
-        <button onClick={() => L(all)}>Use sample LNU classes</button>
+        <button disabled={busy} onClick={() => parse(text)}>
+          Read codes
+        </button>
+        <button
+          disabled={busy}
+          onClick={() => {
+            L(sample(a.term.id));
+            S("");
+            setExpected("");
+            M("Sample timetable only");
+          }}
+        >
+          Use sample LNU classes
+        </button>
         <button onClick={() => a.open("class")}>Manual entry</button>
       </div>
       <p>{msg}</p>
-      {list.map((r) => {
+      {!!list.length && (
+        <>
+          <strong>
+            {new Set(list.map(group)).size} subjects · {list.length} classes ·{" "}
+            {units} units
+          </strong>
+          <label>
+            Printed total units
+            <input
+              type="number"
+              min="0"
+              step="any"
+              placeholder="Enter the total on your form"
+              value={expected}
+              onChange={(e) => setExpected(e.target.value)}
+            />
+          </label>
+          {mismatch && (
+            <p role="alert">
+              Rows add up to {units}, but the form says {expected}. Correct
+              missing rows or units before saving.
+            </p>
+          )}
+          {!expected && (
+            <p>
+              No total to compare. Check the number of rows and units manually.
+            </p>
+          )}
+          {list.some(duplicate) && (
+            <p role="alert">
+              Repeated codes found. Check marked rows and existing classes. Give
+              separate components unique codes and the same group.
+            </p>
+          )}
+        </>
+      )}
+      {list.map((r, index) => {
         function edit(key: string, v: any) {
           L(list.map((x) => (x === r ? { ...x, [key]: v } : x)));
         }
         return (
           <section key={r.id}>
+            <strong>
+              Row {index + 1} · {source[r.id] || r.code || "Check code"}
+            </strong>
+            {duplicate(r) && <p role="alert">Repeated class code</p>}
+            {r.group && !r.code && r.type === "Lecture" && (
+              <p>
+                Check the missing code against the matching lab.{" "}
+                <button onClick={() => edit("code", r.group)}>
+                  Use {r.group}
+                </button>
+              </p>
+            )}
+            {r.group && r.type === "Lab" && r.code !== r.group + "L" && (
+              <p>
+                Verify this lab against the photo. A lecture with the same title
+                suggests group {r.group}.{" "}
+                <button onClick={() => edit("code", r.group + "L")}>
+                  Use {r.group}L
+                </button>
+              </p>
+            )}
+            {(!r.units ||
+              !r.days.length ||
+              !r.start ||
+              !r.end ||
+              r.start >= r.end ||
+              !r.code.trim() ||
+              !r.title.trim()) && (
+              <p>Complete missing class details before saving.</p>
+            )}
             <div className="fields">
               {[
                 "code",
                 "title",
+                "group",
                 "units",
                 "start",
                 "end",
@@ -170,11 +315,17 @@ export function Scan() {
           </section>
         );
       })}
+      <button
+        disabled={busy}
+        onClick={() => L([...list, blankClass(a.term.id)])}
+      >
+        Add missing row
+      </button>
       <footer>
         {list.length} classes · {list.reduce((s, t) => s + t.units, 0)} units
         <button
           className="primary"
-          disabled={!list.length || busy}
+          disabled={!list.length || busy || mismatch || list.some(duplicate)}
           onClick={() => {
             const codes = [...list, ...a.classes].map((x) =>
               x.code.trim().toUpperCase(),
@@ -195,7 +346,11 @@ export function Scan() {
               return;
             }
             a.put(
-              ...list.map((r) => ({ ...r, code: r.code.trim().toUpperCase() })),
+              ...list.map((r) => ({
+                ...r,
+                group: r.group?.trim().toUpperCase() || "",
+                code: r.code.trim().toUpperCase(),
+              })),
             )
               .then(a.close)
               .catch(() => {});
