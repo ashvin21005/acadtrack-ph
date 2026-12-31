@@ -1,7 +1,9 @@
+import { SearchPlanner, DeviceAlerts } from "./WorkspaceTools";
 import { shortcuts } from "./model";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Search,
   Sun,
   BookOpen,
   CheckSquare,
@@ -64,6 +66,7 @@ function currentPage() {
   return value && Object.hasOwn(views, value) ? value : "Today";
 }
 const icons = [
+  Search,
   Sun,
   BookOpen,
   CheckSquare,
@@ -126,6 +129,8 @@ function Workspace({ user }: { user: string }) {
     [fold, F] = useState(false),
     [modal, A] = useState<{ kind: string; item: Partial<Row> } | null>(null),
     [stamp, Z] = useState(Date.now),
+    [online, network] = useState(navigator.onLine),
+    [syncError, syncFailed] = useState(false),
     [stale, mark] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -148,6 +153,36 @@ function Workspace({ user }: { user: string }) {
       D(data?.payload || blank());
     }
     load().catch((e) => E(e.message));
+    let active = true;
+    let checking = false;
+    async function check() {
+      network(navigator.onLine);
+      Z(Date.now());
+      if (
+        !cloud ||
+        !navigator.onLine ||
+        busy.current ||
+        checking ||
+        document.hidden
+      )
+        return;
+      checking = true;
+      try {
+        const { data, error } = await cloud
+          .from("workspaces")
+          .select("version")
+          .eq("owner", user)
+          .maybeSingle();
+        if (!active) return;
+        syncFailed(!!error);
+        if (data && data.version > rev.current) mark(true);
+      } finally {
+        checking = false;
+      }
+    }
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    document.addEventListener("visibilitychange", check);
     const timer = setInterval(() => Z(Date.now()), 15000);
     const channel = cloud
       ?.channel("workspace")
@@ -166,6 +201,10 @@ function Workspace({ user }: { user: string }) {
       )
       .subscribe();
     return () => {
+      active = false;
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+      document.removeEventListener("visibilitychange", check);
       clearInterval(timer);
       if (channel) cloud?.removeChannel(channel);
     };
@@ -206,6 +245,7 @@ function Workspace({ user }: { user: string }) {
       db &&
       !db.terms.length &&
       ![
+        "search",
         "menu",
         "profile",
         "term",
@@ -231,6 +271,11 @@ function Workspace({ user }: { user: string }) {
         /INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement).tagName)
       )
         return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open("search");
+        return;
+      }
       if (e.altKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
         open("quick");
@@ -286,6 +331,10 @@ function Workspace({ user }: { user: string }) {
     W(true);
     try {
       if (cloud) {
+        if (!navigator.onLine)
+          throw Error("Offline. Reconnect and save again.");
+        if (stale)
+          throw Error("Newer data exists. Copy your edits and reload.");
         const { data, error } = await cloud.rpc("save_workspace", {
           doc: next,
           expected: rev.current,
@@ -294,6 +343,7 @@ function Workspace({ user }: { user: string }) {
           if (error.message.includes("conflict")) mark(true);
           throw error;
         }
+        syncFailed(false);
         rev.current = data;
       } else localStorage.setItem("acad-demo", JSON.stringify(next));
       D(next);
@@ -498,6 +548,13 @@ function Workspace({ user }: { user: string }) {
                   ? "Cloud workspace"
                   : "Local demo · sample records"}
             </small>
+            <button
+              title="Search planner · Ctrl+K"
+              aria-label="Search planner"
+              onClick={() => open("search")}
+            >
+              <Search size={19} />
+            </button>
             <button title="Notifications" onClick={() => open("inbox")}>
               <Bell size={19} />
               {!!unread.length && (
@@ -509,6 +566,14 @@ function Workspace({ user }: { user: string }) {
             </button>
           </header>
           <div className="content">
+            <DeviceAlerts unread={unread} />
+            {cloud && (!online || syncError) && (
+              <div className="card" role="alert">
+                {!online
+                  ? "Offline. Changes cannot be saved until you reconnect."
+                  : "Could not verify cloud changes. Check your connection before editing."}
+              </div>
+            )}
             {msg && !modal && (
               <div role="status" className="notice">
                 <span className="grow">{msg}</span>
@@ -598,7 +663,9 @@ function Workspace({ user }: { user: string }) {
             </button>
             {msg && <div role="alert">{msg}</div>}
             <Suspense fallback="Loading…">
-              {kind === "menu" ? (
+              {kind === "search" ? (
+                <SearchPlanner />
+              ) : kind === "menu" ? (
                 <>
                   <h2>More</h2>
                   <div className="menu-links">
@@ -645,10 +712,28 @@ function Workspace({ user }: { user: string }) {
               ) : kind === "inbox" ? (
                 <>
                   <h2>Notifications · past 24 hours</h2>
+                  <button onClick={() => open("reminders")}>
+                    Reminder settings
+                  </button>
                   {!list.length && <p>No reminders.</p>}
                   {list.map((r) => (
                     <div key={r.key} className="entry">
-                      {p.read.includes(r.key) ? "✓" : "●"} {r.text}
+                      <span className="grow">{r.text}</span>
+                      <time>
+                        {new Date(r.at * 60000).toISOString().slice(11, 16)}
+                      </time>
+                      <button
+                        disabled={saving}
+                        onClick={() =>
+                          patch({
+                            read: p.read.includes(r.key)
+                              ? p.read.filter((x: string) => x !== r.key)
+                              : [...p.read, r.key],
+                          })
+                        }
+                      >
+                        {p.read.includes(r.key) ? "Mark unread" : "Mark read"}
+                      </button>
                     </div>
                   ))}
                   <button
