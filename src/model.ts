@@ -19,7 +19,7 @@ export type API = {
   put: (...list: Row[]) => Promise<void>;
   remove: (row: Row) => void;
   patch: (x: Partial<Row>) => void;
-  message: (s: string) => void;
+  message: (s: string, change?: { before: Row; after: Row }) => void;
   tag: (code: string) => React.ReactNode;
   time: (s: string) => string;
   selected: string;

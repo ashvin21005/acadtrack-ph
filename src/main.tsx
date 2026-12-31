@@ -22,6 +22,7 @@ import {
 import "@fontsource-variable/inter";
 import "./style.css";
 import "./workspace.css";
+import "./refinements.css";
 import {
   Context,
   dateIn,
@@ -58,6 +59,10 @@ const views: Record<string, any> = {
   Resources,
   Settings,
 };
+function currentPage() {
+  const value = new URLSearchParams(location.search).get("page");
+  return value && Object.hasOwn(views, value) ? value : "Today";
+}
 const icons = [
   Sun,
   BookOpen,
@@ -111,8 +116,13 @@ function Workspace({ user }: { user: string }) {
     [saving, W] = useState(false),
     [error, E] = useState(""),
     [msg, M] = useState(""),
-    [page, G] = useState("Today"),
-    [selected, select] = useState(""),
+    [page, G] = useState(currentPage),
+    [undo, U] = useState<{ before: Row; after: Row }>(),
+    [selection, setSelection] = useState<{
+      page: string;
+      term: string;
+      code: string;
+    }>(),
     [fold, F] = useState(false),
     [modal, A] = useState<{ kind: string; item: Partial<Row> } | null>(null),
     [stamp, Z] = useState(Date.now),
@@ -121,7 +131,11 @@ function Workspace({ user }: { user: string }) {
   useEffect(() => {
     async function load() {
       if (!cloud) {
-        D(JSON.parse(localStorage.getItem("acad-demo") || "null") || demo());
+        const existing = localStorage.getItem("acad-demo");
+        const workspace = existing ? JSON.parse(existing) : demo();
+        if (!existing)
+          localStorage.setItem("acad-demo", JSON.stringify(workspace));
+        D(workspace);
         return;
       }
       const { data, error } = await cloud
@@ -162,9 +176,28 @@ function Workspace({ user }: { user: string }) {
       return () => clearTimeout(timer);
     }
   }, [msg]);
-  const go = (name: string, code = "") => {
+  useEffect(() => {
+    function back() {
+      G(currentPage());
+      setSelection(undefined);
+      A(null);
+      M("");
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  const go = (name: string, code?: string) => {
+    if (name !== currentPage()) {
+      const url = new URL(location.href);
+      if (name === "Today") url.searchParams.delete("page");
+      else url.searchParams.set("page", name);
+      history.pushState(null, "", url);
+    }
+    M("");
     G(name);
-    select(code);
+    if (code !== undefined && db) select(code, name);
+    else setSelection(undefined);
     A(null);
     window.scrollTo(0, 0);
   };
@@ -224,6 +257,29 @@ function Workspace({ user }: { user: string }) {
     ),
     classes = rows.filter((r) => r.kind === "class"),
     tasks = rows.filter((r) => r.kind === "task");
+  function subjectKey(name: string) {
+    return "planner:" + user + ":" + db!.term + ":" + name + "-subject";
+  }
+  function select(code: string, name = page) {
+    setSelection({ page: name, term: db!.term, code });
+    try {
+      sessionStorage.setItem(subjectKey(name), code);
+    } catch {}
+  }
+  function previousSubject() {
+    try {
+      return sessionStorage.getItem(subjectKey(page)) || "";
+    } catch {
+      return "";
+    }
+  }
+  const subjectCode =
+    selection?.page === page && selection.term === db.term
+      ? selection.code
+      : previousSubject();
+  const selected = classes.some((c) => c.code === subjectCode)
+    ? subjectCode
+    : "";
   async function commit(next: DB) {
     if (busy.current) throw Error("A save is in progress.");
     busy.current = true;
@@ -241,8 +297,10 @@ function Workspace({ user }: { user: string }) {
         rev.current = data;
       } else localStorage.setItem("acad-demo", JSON.stringify(next));
       D(next);
+      U(undefined);
       Z(Date.now());
     } catch (e: any) {
+      U(undefined);
       M(e.message);
       throw e;
     } finally {
@@ -313,7 +371,10 @@ function Workspace({ user }: { user: string }) {
     put,
     remove,
     patch,
-    message: M,
+    message: (text, change) => {
+      U(change);
+      M(text);
+    },
     tag,
     time,
   };
@@ -334,6 +395,8 @@ function Workspace({ user }: { user: string }) {
   const logout = async () => {
     for (const k of Object.keys(localStorage))
       if (k.startsWith("focus:" + user)) localStorage.removeItem(k);
+    for (const k of Object.keys(sessionStorage))
+      if (k.startsWith("planner:" + user + ":")) sessionStorage.removeItem(k);
     await cloud!.auth.signOut();
   };
   const View = views[page],
@@ -416,7 +479,7 @@ function Workspace({ user }: { user: string }) {
               value={db.term}
               onChange={(e) => {
                 commit({ ...db, term: e.target.value }).catch(() => {});
-                select("");
+                setSelection(undefined);
               }}
             >
               {db.terms.map((t) => (
@@ -446,6 +509,26 @@ function Workspace({ user }: { user: string }) {
             </button>
           </header>
           <div className="content">
+            {msg && !modal && (
+              <div role="status" className="notice">
+                <span className="grow">{msg}</span>
+                {undo && tasks.includes(undo.after) && !term?.archived && (
+                  <button
+                    disabled={saving}
+                    onClick={() =>
+                      put(undo.before)
+                        .then(() => M("Task restored."))
+                        .catch(() => {})
+                    }
+                  >
+                    Undo
+                  </button>
+                )}
+                <button aria-label="Dismiss notification" onClick={() => M("")}>
+                  ×
+                </button>
+              </div>
+            )}
             {stale && (
               <div className="card">
                 Newer data exists. Reload before editing.{" "}
@@ -579,11 +662,6 @@ function Workspace({ user }: { user: string }) {
               )}
             </Suspense>
           </dialog>
-        )}
-        {msg && !modal && (
-          <div role="status" className="toast">
-            {msg}
-          </div>
         )}
       </div>
     </Context.Provider>

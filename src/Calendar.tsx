@@ -13,6 +13,7 @@ export function Calendar() {
     [range, set] = useState([shift(a.today, -8), shift(a.today, 8)]);
   const calendar = useRef<FullCalendar>(null);
   const [options, setOptions] = useState(false);
+  const [agenda, showAgenda] = useState(false);
   function calendarDate() {
     const current = calendar.current?.getApi().getDate();
     const d = current
@@ -97,6 +98,46 @@ export function Calendar() {
       extendedProps: { r, exam },
     });
   }
+  function selectEvent(event: {
+    title: string;
+    startStr: string;
+    extendedProps: Record<string, any>;
+  }) {
+    if (event.extendedProps.observance) {
+      const date = event.startStr.slice(0, 10);
+      if (
+        !a.term.archived &&
+        date >= a.term.start &&
+        date <= a.term.end &&
+        confirm(
+          event.title +
+            " · " +
+            date +
+            " — No school? Open a Holiday event to cancel regular classes for this date. Save the event to apply.",
+        )
+      ) {
+        a.open("event", {
+          type: "Holiday",
+          title: event.title,
+          date,
+          start: "00:00",
+          end: "23:59",
+        });
+      }
+      return;
+    }
+    const r = event.extendedProps.r;
+    if (event.extendedProps.exam) return openExam(r.id);
+    a.open(r.kind, a.rows.find((z) => z.id === r.id) || r);
+  }
+  const agendaItems = agenda
+    ? events
+        .filter(
+          (e) =>
+            e.start.slice(0, 10) >= range[0] && e.start.slice(0, 10) < range[1],
+        )
+        .sort((l, r) => l.start.localeCompare(r.start))
+    : [];
   return (
     <section>
       <div className="calendar-actions">
@@ -246,91 +287,143 @@ export function Calendar() {
             ))}
         </div>
       )}
-      <div className="calendar-key" aria-label="Calendar legend">
-        {[
-          ["Exam", "#dfd4ff"],
-          ["Deadline", "#ffccd6"],
-          ["Study", "#c6e5ff"],
-          ["Event", "#fddbc7"],
-          ["Holiday", "#ffe3ab"],
-          [
-            "Class · subject color",
-            "linear-gradient(120deg,#acdecc 50%,#decafa 50%)",
-          ],
-        ].map(([name, color]) => (
-          <span key={name}>
-            <i style={{ background: color }} />
-            {name}
-          </span>
-        ))}
+      <div className="line cal-mode">
+        <button
+          aria-pressed={!agenda}
+          onClick={() => {
+            showAgenda(false);
+            requestAnimationFrame(() =>
+              calendar.current?.getApi().updateSize(),
+            );
+          }}
+        >
+          Grid
+        </button>
+        <button aria-pressed={agenda} onClick={() => showAgenda(true)}>
+          Agenda
+        </button>
       </div>
-      <FullCalendar
-        ref={calendar}
-        plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
-        initialView={
-          matchMedia("(max-width: 680px)").matches
-            ? "timeGridDay"
-            : "timeGridWeek"
-        }
-        initialDate={
-          a.term.archived || a.today < a.term.start || a.today > a.term.end
-            ? a.term.start
-            : a.today
-        }
-        firstDay={a.p.week === "Monday" ? 1 : 0}
-        headerToolbar={{
-          left: "prev,next today",
-          center: "title",
-          right: "timeGridDay,timeGridWeek,dayGridMonth",
-        }}
-        height={660}
-        scrollTime="07:00:00"
-        allDayText="All day"
-        slotMinTime="00:00:00"
-        slotMaxTime="24:00:00"
-        eventTextColor="#16241e"
-        nowIndicator
-        events={events}
-        datesSet={(x) => {
-          const s = x.startStr.slice(0, 10),
-            e = x.endStr.slice(0, 10);
-          if (s !== range[0] || e !== range[1]) set([s, e]);
-        }}
-        dateClick={(x) =>
-          a.open("event", {
-            date: x.dateStr.slice(0, 10),
-            ...(!x.allDay ? { start: x.dateStr.slice(11, 16) } : {}),
-          })
-        }
-        eventClick={(x) => {
-          if (x.event.extendedProps.observance) {
-            const date = x.event.startStr.slice(0, 10);
-            if (
-              !a.term.archived &&
-              date >= a.term.start &&
-              date <= a.term.end &&
-              confirm(
-                x.event.title +
-                  " · " +
-                  date +
-                  " — No school? Open a Holiday event to cancel regular classes for this date. Save the event to apply.",
-              )
-            ) {
-              a.open("event", {
-                type: "Holiday",
-                title: x.event.title,
-                date,
-                start: "00:00",
-                end: "23:59",
-              });
-            }
-            return;
+      <details className="legend">
+        <summary>Calendar colors & holidays</summary>
+        <p>
+          Gold observances keep classes scheduled. Select an observance and save
+          a Holiday event to cancel regular classes.
+        </p>
+        <div className="calendar-key" aria-label="Calendar legend">
+          {[
+            ["Exam", "#dfd4ff"],
+            ["Deadline", "#ffccd6"],
+            ["Study", "#c6e5ff"],
+            ["Event", "#fddbc7"],
+            ["Holiday", "#ffe3ab"],
+            [
+              "Class · subject color",
+              "linear-gradient(120deg,#acdecc 50%,#decafa 50%)",
+            ],
+          ].map(([name, color]) => (
+            <span key={name}>
+              <i style={{ background: color }} />
+              {name}
+            </span>
+          ))}
+        </div>
+      </details>
+      <div className={agenda ? "agenda-mode" : ""}>
+        <FullCalendar
+          ref={calendar}
+          plugins={[timeGridPlugin, dayGridPlugin, interactionPlugin]}
+          initialView={
+            matchMedia("(max-width: 680px)").matches
+              ? "timeGridDay"
+              : "timeGridWeek"
           }
-          const r = x.event.extendedProps.r;
-          if (x.event.extendedProps.exam) return openExam(r.id);
-          a.open(r.kind, a.rows.find((z) => z.id === r.id) || r);
-        }}
-      />
+          initialDate={
+            a.term.archived || a.today < a.term.start || a.today > a.term.end
+              ? a.term.start
+              : a.today
+          }
+          firstDay={a.p.week === "Monday" ? 1 : 0}
+          headerToolbar={{
+            left: "prev,next today",
+            center: "title",
+            right: "timeGridDay,timeGridWeek,dayGridMonth",
+          }}
+          height={660}
+          scrollTime="07:00:00"
+          allDayText="All day"
+          slotMinTime="00:00:00"
+          slotMaxTime="24:00:00"
+          eventTextColor="#16241e"
+          nowIndicator
+          events={events}
+          datesSet={(x) => {
+            const s = x.startStr.slice(0, 10),
+              e = x.endStr.slice(0, 10);
+            if (s !== range[0] || e !== range[1]) set([s, e]);
+          }}
+          dateClick={(x) =>
+            a.open("event", {
+              date: x.dateStr.slice(0, 10),
+              ...(!x.allDay ? { start: x.dateStr.slice(11, 16) } : {}),
+            })
+          }
+          eventClick={(x) => {
+            selectEvent(x.event);
+          }}
+        />
+      </div>
+      {agenda && (
+        <div className="calendar-agenda">
+          {!agendaItems.length && <p>No events in this period.</p>}
+          {agendaItems.map((event, i) => {
+            const day = event.start.slice(0, 10),
+              record = event.extendedProps.r;
+            return (
+              <div key={day + "-" + i}>
+                {agendaItems[i - 1]?.start.slice(0, 10) !== day && (
+                  <h3>
+                    {new Date(day + "T12:00").toLocaleDateString("en-PH", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </h3>
+                )}
+                <button
+                  style={{ borderLeft: "5px solid " + event.color }}
+                  onClick={() =>
+                    selectEvent({ ...event, startStr: event.start })
+                  }
+                >
+                  <b>
+                    {event.extendedProps.observance
+                      ? "Observance"
+                      : record?.kind === "task" && !event.extendedProps.exam
+                        ? "Due " + a.time(record.due.slice(11, 16))
+                        : event.allDay
+                          ? "All day"
+                          : a.time(event.start.slice(11, 16))}
+                  </b>
+                  <span>
+                    {event.extendedProps.exam
+                      ? examLabel(record)
+                      : record?.kind === "class"
+                        ? [
+                            record.code,
+                            a.classes.find((c) => c.code === record.code)
+                              ?.title,
+                            record.room,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : event.title}
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <h3>Events & exceptions</h3>
       {a.rows
         .filter((r) => r.kind === "event")

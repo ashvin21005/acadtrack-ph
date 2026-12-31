@@ -83,7 +83,7 @@ export function Study() {
         <button onClick={() => open("goal")}>Add goal</button>
         <button onClick={() => open("prefs")}>Study hours</button>
       </div>
-      {!preview && <ReviewPlanner />}
+
       {preview && (
         <section>
           <h2>Suggested sessions</h2>
@@ -115,91 +115,7 @@ export function Study() {
           <button onClick={() => P(undefined)}>Discard</button>
         </section>
       )}
-      <div className="split">
-        <section>
-          <h2>Planned sessions</h2>
-          {rows
-            .filter((r) => r.kind === "session")
-            .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
-            .map((r) => (
-              <div className="entry" key={r.id}>
-                <button
-                  className="plain grow"
-                  onClick={() => open("session", r)}
-                >
-                  {r.title}
-                  <p>
-                    {r.date} · {r.start} – {r.end}
-                  </p>
-                </button>
-                <button
-                  disabled={!!timer.until}
-                  onClick={() => set({ task: r.task || "" })}
-                >
-                  Select
-                </button>
-                <button onClick={() => a.remove(r)}>Remove</button>
-              </div>
-            ))}
-          <h3>Personal goals</h3>
-          {rows
-            .filter((r) => r.kind === "goal")
-            .map((r) => {
-              const l = logs.filter(
-                (x) => x.date >= r.start && x.date <= r.end,
-              );
-              const n =
-                r.type === "Tasks"
-                  ? tasks.filter(
-                      (t) =>
-                        done(t) &&
-                        t.finished >= r.start &&
-                        t.finished < shift(r.end, 1),
-                    ).length
-                  : r.type === "Study days"
-                    ? new Set(l.map((x) => x.date)).size
-                    : sum(l);
-              return (
-                <div key={r.id}>
-                  <button className="plain" onClick={() => open("goal", r)}>
-                    {r.title} · {n}/{r.target}
-                  </button>
-                  <button onClick={() => a.remove(r)}>Delete</button>
-                  <Bar value={(100 * n) / r.target} />
-                </div>
-              );
-            })}
-          <h3>Last 12 weeks · {streak} day streak</h3>
-          <div className="heat">
-            {Array.from({ length: 84 }, (_, i) => {
-              const d = shift(today, i - 83),
-                n = sum(logs.filter((l) => l.date === d));
-              return (
-                <button
-                  key={d}
-                  title={d + " · " + n + " min"}
-                  style={{
-                    background: n
-                      ? "rgba(22,145,91," + Math.min(1, 0.3 + n / 120) + ")"
-                      : "var(--soft)",
-                  }}
-                  onClick={() =>
-                    a.message(
-                      d +
-                        " · " +
-                        n +
-                        " min " +
-                        logs
-                          .filter((l) => l.date === d)
-                          .map((l) => l.title)
-                          .join(", "),
-                    )
-                  }
-                />
-              );
-            })}
-          </div>
-        </section>
+      <div className="split study-layout">
         <section className="timer">
           <div className="between">
             <h2>
@@ -216,6 +132,7 @@ export function Study() {
             </button>
           </div>
           <select
+            aria-label="Focus task"
             value={timer.task}
             disabled={!!timer.until}
             onChange={(e) => set({ task: e.target.value })}
@@ -254,6 +171,104 @@ export function Study() {
           )}{" "}
           <button onClick={reset}>{timer.rest ? "Skip break" : "Reset"}</button>
         </section>
+        <div className="agenda-stack">
+          {!preview && <ReviewPlanner />}
+          <section>
+            <h2>Planned sessions</h2>
+            {!rows.some((r) => r.kind === "session") && (
+              <p>
+                No sessions planned. Select “Suggest next 7 days” to build a
+                schedule.
+              </p>
+            )}
+            {rows
+              .filter((r) => r.kind === "session")
+              .sort((a, b) =>
+                (a.date + a.start).localeCompare(b.date + b.start),
+              )
+              .map((r) => (
+                <div className="entry" key={r.id}>
+                  <button
+                    className="plain grow"
+                    onClick={() => open("session", r)}
+                  >
+                    {r.title}
+                    <p>
+                      {r.date} · {r.start} – {r.end}
+                    </p>
+                  </button>
+                  <button
+                    disabled={!!timer.until}
+                    onClick={() => {
+                      set({ task: r.task || "" });
+                      document.querySelector(".timer")?.scrollIntoView();
+                    }}
+                  >
+                    Select
+                  </button>
+                  <button onClick={() => a.remove(r)}>Remove</button>
+                </div>
+              ))}
+            <h3>Personal goals</h3>
+            {rows
+              .filter((r) => r.kind === "goal")
+              .map((r) => {
+                const l = logs.filter(
+                  (x) => x.date >= r.start && x.date <= r.end,
+                );
+                const n =
+                  r.type === "Tasks"
+                    ? tasks.filter(
+                        (t) =>
+                          done(t) &&
+                          t.finished >= r.start &&
+                          t.finished < shift(r.end, 1),
+                      ).length
+                    : r.type === "Study days"
+                      ? new Set(l.map((x) => x.date)).size
+                      : sum(l);
+                return (
+                  <div key={r.id}>
+                    <button className="plain" onClick={() => open("goal", r)}>
+                      {r.title} · {n}/{r.target}
+                    </button>
+                    <button onClick={() => a.remove(r)}>Delete</button>
+                    <Bar value={(100 * n) / r.target} />
+                  </div>
+                );
+              })}
+            <h3>Last 12 weeks · {streak} day streak</h3>
+            <div className="heat">
+              {Array.from({ length: 84 }, (_, i) => {
+                const d = shift(today, i - 83),
+                  n = sum(logs.filter((l) => l.date === d));
+                return (
+                  <button
+                    key={d}
+                    title={d + " · " + n + " min"}
+                    style={{
+                      background: n
+                        ? "rgba(22,145,91," + Math.min(1, 0.3 + n / 120) + ")"
+                        : "var(--soft)",
+                    }}
+                    onClick={() =>
+                      a.message(
+                        d +
+                          " · " +
+                          n +
+                          " min " +
+                          logs
+                            .filter((l) => l.date === d)
+                            .map((l) => l.title)
+                            .join(", "),
+                      )
+                    }
+                  />
+                );
+              })}
+            </div>
+          </section>
+        </div>
       </div>
       <section>
         <h2>Study log · {sum(logs)} min</h2>
