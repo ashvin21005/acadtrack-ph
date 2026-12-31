@@ -1,3 +1,4 @@
+import { Recovery, DevicePreferences } from "./WorkspaceTools";
 import { useState } from "react";
 import { trashSemester, restoreSemester, type Workspace } from "./semesters";
 import { useApp, shortcuts, destinations } from "./model";
@@ -35,6 +36,7 @@ export function Settings() {
   }
   async function restore(file: File) {
     try {
+      if (file.size > 3000000) throw Error("Backup exceeds 3 MB");
       const next: Workspace = JSON.parse(await file.text());
       if (
         !next.profile?.id ||
@@ -57,8 +59,20 @@ export function Settings() {
         confirm(
           "Replace your workspace with this trusted backup? Download your current data first.",
         )
-      )
-        await commit(next);
+      ) {
+        saveFile(
+          JSON.stringify(db),
+          "AcadTrack-before-restore-" + a.today + ".json",
+        );
+        await commit({
+          ...next,
+          profile: {
+            ...next.profile,
+            dailyMail: db.profile.dailyMail === true,
+          },
+        });
+        message("Backup restored. Email preferences kept.");
+      }
     } catch (e: any) {
       message(e.message);
     }
@@ -114,6 +128,7 @@ export function Settings() {
         </section>
         <section>
           <h2>Preferences</h2>
+          <DevicePreferences />
           <p>
             {p.tz} · {p.theme} · {p.format}
           </p>
@@ -254,6 +269,7 @@ export function Settings() {
       </section>
       <section id="settings-4">
         <h2>Data & recovery</h2>
+        {cloud && <Recovery />}
         <p>
           JSON contains your private records and file references. Download
           attachments separately before deleting files or accounts.

@@ -226,3 +226,63 @@
     min-height: 44px;
   }
 }
+
+.planner-results,
+.recovery[open],
+.device-alerts {
+  display: grid;
+  gap: 10px;
+  margin-block: 14px;
+  min-width: 0;
+}
+.planner-results button {
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  min-height: 44px;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.recovery summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 10px 0;
+}
+.device-alerts p {
+  margin: 0;
+}
+.layout dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.layout dialog .entry {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .layout header select {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .layout header > .grow {
+    display: none;
+  }
+  .layout header button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px;
+  }
+  .layout dialog input[type="search"] {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .layout dialog .fields :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .layout dialog button {
+    min-height: 44px;
+  }
+}
