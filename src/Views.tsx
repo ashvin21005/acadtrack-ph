@@ -461,13 +461,13 @@ export function Subjects() {
   const [folded, fold] = useState<string[]>(() =>
     groupList(classes).map((g) => g[0].id),
   );
+  const [opened, setOpened] = useState("");
   const choose = (code: string) => {
+    setOpened(code);
     select(code);
     if (matchMedia("(max-width: 800px)").matches)
       requestAnimationFrame(() =>
-        document
-          .getElementById("class-details")
-          ?.scrollIntoView({ block: "start" }),
+        document.querySelector<HTMLButtonElement>(".directory-return")?.focus(),
       );
   };
   const groups = groupList(classes),
@@ -492,7 +492,12 @@ export function Subjects() {
         <button onClick={() => open("scan")}>Import enrollment</button>
         <button onClick={() => open("course")}>+ Curriculum entry</button>
       </div>
-      <div className="split">
+      <div
+        className={
+          "split subject-browser" +
+          (opened && opened === c?.code ? " class-open" : "")
+        }
+      >
         <section>
           <h2 id="subject-directory">Subject directory</h2>
           <input
@@ -501,7 +506,10 @@ export function Subjects() {
             placeholder="Search subjects, rooms or instructors"
             aria-label="Search subjects"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => {
+              setOpened("");
+              search(e.target.value);
+            }}
           />
           {groups.length > 0 && (
             <div className="between">
@@ -567,11 +575,18 @@ export function Subjects() {
         <section id="class-details">
           <button
             className="directory-return"
-            onClick={() =>
-              document.getElementById("subject-directory")?.scrollIntoView()
-            }
+            onClick={() => {
+              setOpened("");
+              requestAnimationFrame(() =>
+                document
+                  .querySelector<HTMLButtonElement>(
+                    ".subject-browser .chip.chosen",
+                  )
+                  ?.focus(),
+              );
+            }}
           >
-            ↑ Directory
+            ← Subject directory
           </button>
           {c ? (
             <>

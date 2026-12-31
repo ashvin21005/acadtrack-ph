@@ -209,3 +209,20 @@
     width: 38%;
   }
 }
+@media screen and (max-width: 800px) {
+  .layout .subject-browser:not(.class-open) #class-details,
+  .layout .subject-browser.class-open > section:first-child {
+    display: none;
+  }
+  .layout .subject-browser > section:first-child .entry {
+    padding-block: 10px;
+    gap: 6px;
+  }
+  .layout .subject-browser .entry .grow > p {
+    margin: 2px 0;
+  }
+  .layout .subject-browser :is(.chip, .directory-return) {
+    scroll-margin-block: 100px;
+    min-height: 44px;
+  }
+}

@@ -104,7 +104,7 @@ try {
   await p.locator("nav").getByText("Study", { exact: true }).waitFor();
   await click("More");
   await click("Subjects");
-  await p.getByText("Subject directory").waitFor();
+  await p.getByRole("heading", { name: "Subject directory" }).waitFor();
   await p.setViewportSize({ width: 1366, height: 860 });
   await fits("laptop");
   assert.deepEqual(errors, []);

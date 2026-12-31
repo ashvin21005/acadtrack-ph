@@ -1,11 +1,14 @@
-import { chromium } from "playwright";
+import { chromium, devices } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ["--no-sandbox"],
 });
 try {
-  const p = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  const p = await browser.newPage({
+    ...devices["Pixel 5"],
+    viewport: { width: 390, height: 800 },
+  });
   p.setDefaultTimeout(15000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -64,6 +67,16 @@ try {
     "Subjects height",
     await p.evaluate(() => document.documentElement.scrollHeight),
   );
+  const details = p.locator("#class-details");
+  assert.equal(await details.isVisible(), false);
+  const chip = p.locator(".subject-browser .chip").last();
+  await chip.tap();
+  await details.waitFor();
+  assert.equal(await p.locator("#subject-directory").isVisible(), false);
+  await p.locator(".directory-return").tap();
+  await chip.waitFor();
+  assert.equal(await details.isVisible(), false);
+  await p.waitForFunction(() => document.activeElement.matches(".chip.chosen"));
   await nav("Study");
   const timer = await p.locator(".dial").boundingBox();
   console.log("Timer top", timer.y);
