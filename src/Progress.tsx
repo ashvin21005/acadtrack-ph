@@ -378,7 +378,7 @@ export function Progress() {
           ))}
           <button onClick={() => window.print()}>Print</button>
         </div>
-        <div className="scroll">
+        <div className="scroll report-rows">
           <table>
             <thead>
               <tr>
@@ -392,7 +392,10 @@ export function Progress() {
               {data.map((r) => (
                 <tr key={r.id}>
                   {fields.map((f) => (
-                    <td key={f}>
+                    <td
+                      data-label={f === "scoreStatus" ? "Score status" : f}
+                      key={f}
+                    >
                       {f === "subject"
                         ? subjectName(classes, r.code) || "—"
                         : String(r[f] ?? "—")}

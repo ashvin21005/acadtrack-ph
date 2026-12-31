@@ -257,6 +257,10 @@ function MonthGrid({
                   : "No marks"}
               </b>
             </div>
+            <small>
+              {records.length} of {items.length} scheduled days counted in this
+              rate
+            </small>
             <div className="month-grid">
               {items.map(({ meeting, date }) => (
                 <div key={date} className={date === a.today ? "is-today" : ""}>

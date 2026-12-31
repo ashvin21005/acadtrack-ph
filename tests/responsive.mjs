@@ -55,7 +55,11 @@ try {
       if (name === "Today" && (width === 390 || width === 1366))
         await p.screenshot({ path: "test-results/today" + width + ".png" });
       if (width === 390) {
-        await p.locator(".heading button.primary").click();
+        if (name === "Calendar")
+          await p
+            .getByRole("button", { name: "Add event", exact: true })
+            .click();
+        else await p.locator(".heading button.primary").click();
         await p.locator("dialog").waitFor();
         if (
           await p

@@ -4,6 +4,14 @@ import { useApp, shortcuts, destinations } from "./model";
 import { cloud, bucket, link } from "./cloud";
 import { saveFile } from "./reports";
 import { Auth } from "./Auth";
+const sections = [
+  "Profile",
+  "Appearance",
+  "Shortcuts",
+  "Semesters",
+  "Data & recovery",
+  "Account",
+];
 export function Settings() {
   const a = useApp(),
     { p, term, db, open, commit, message } = a;
@@ -57,15 +65,28 @@ export function Settings() {
   }
   return (
     <>
-      <div className="line settings-nav">
-        {[
-          "Profile",
-          "Appearance",
-          "Shortcuts",
-          "Semesters",
-          "Data & recovery",
-          "Account",
-        ].map((name, i) => (
+      <div className="line settings-nav" id="preferences-menu">
+        <label className="settings-jump">
+          Jump to
+          <select
+            value=""
+            onChange={(e) =>
+              document
+                .getElementById("settings-" + e.target.value)
+                ?.scrollIntoView()
+            }
+          >
+            <option value="" disabled>
+              Choose a section
+            </option>
+            {sections.map((label, i) => (
+              <option key={label} value={i}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {sections.map((name, i) => (
           <button
             key={name}
             onClick={() =>
@@ -315,6 +336,9 @@ export function Settings() {
             </div>
           ))}
       </section>
+      <button className="settings-return" onClick={() => window.scrollTo(0, 0)}>
+        ↑ Back to settings menu
+      </button>
       <section id="settings-5">
         <h2>Account</h2>
         {cloud ? (

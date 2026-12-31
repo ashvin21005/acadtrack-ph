@@ -1,11 +1,11 @@
+import { usePlannerState } from "./usePlannerState";
 import { upcomingExams, countdown, isExam } from "./planner";
 import {
   AttendanceCheck,
   AttendanceSubject,
   AttendanceWeek,
 } from "./Attendance";
-import Markdown from "react-markdown";
-import gfm from "remark-gfm";
+
 import {
   CalendarDays,
   Clock3,
@@ -17,7 +17,7 @@ import {
   CheckCheck,
   ArrowUpRight,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import {
   useApp,
   id,
@@ -302,6 +302,24 @@ export function Today() {
           </button>
         ))}
       </div>
+      {todo.some((t) => overdue(t, now) || t.due?.startsWith(today)) && (
+        <div className="due-strip">
+          <strong>Needs attention</strong>
+          {todo
+            .filter((t) => overdue(t, now) || t.due?.startsWith(today))
+            .slice(0, 3)
+            .map((t) => (
+              <button key={t.id} onClick={() => open("task", t)}>
+                <span>{t.title}</span>
+                <small className={overdue(t, now) ? "red" : ""}>
+                  {overdue(t, now)
+                    ? "Overdue"
+                    : "Today · " + a.time(t.due.slice(11, 16))}
+                </small>
+              </button>
+            ))}
+        </div>
+      )}
       {nextExam && (
         <section className="exam-count">
           <div className="grow">
@@ -439,8 +457,10 @@ function WeeklyMeetings({ components }: { components: Row[] }) {
 export function Subjects() {
   const a = useApp(),
     { classes, selected, select, rows, tasks, open, go } = a;
-  const [query, search] = useState("");
-  const [folded, fold] = useState<string[]>([]);
+  const [query, search] = usePlannerState("subject-query", "");
+  const [folded, fold] = useState<string[]>(() =>
+    groupList(classes).map((g) => g[0].id),
+  );
   const choose = (code: string) => {
     select(code);
     if (matchMedia("(max-width: 800px)").matches)
@@ -450,8 +470,7 @@ export function Subjects() {
           ?.scrollIntoView({ block: "start" }),
       );
   };
-  const c = classes.find((x) => x.code === selected),
-    groups = groupList(classes),
+  const groups = groupList(classes),
     visible = groups.filter((g) =>
       g.some((t) =>
         [t.title, t.code, t.instructor, t.room]
@@ -460,6 +479,7 @@ export function Subjects() {
           .includes(query.toLowerCase().trim()),
       ),
     ),
+    c = visible.flat().find((t) => t.code === selected) ?? visible[0]?.[0],
     courses = rows.filter((r) => r.kind === "course"),
     units = (arr: Row[]) => arr.reduce((n, x) => n + x.units, 0);
   return (
@@ -474,7 +494,7 @@ export function Subjects() {
       </div>
       <div className="split">
         <section>
-          <h2>Subject directory</h2>
+          <h2 id="subject-directory">Subject directory</h2>
           <input
             className="directory-search"
             type="search"
@@ -531,7 +551,7 @@ export function Subjects() {
               </div>
               {g.map((t) => (
                 <button
-                  className={"chip " + (selected === t.code ? "chosen" : "")}
+                  className={"chip " + (c?.code === t.code ? "chosen" : "")}
                   key={t.id}
                   onClick={() => choose(t.code)}
                 >
@@ -545,6 +565,14 @@ export function Subjects() {
           )}
         </section>
         <section id="class-details">
+          <button
+            className="directory-return"
+            onClick={() =>
+              document.getElementById("subject-directory")?.scrollIntoView()
+            }
+          >
+            ↑ Directory
+          </button>
           {c ? (
             <>
               <div className="between">
@@ -603,7 +631,7 @@ export function Subjects() {
               <button onClick={() => a.remove(c)}>Remove class</button>
             </>
           ) : (
-            <p>Choose a class code to review its schedule and requirements.</p>
+            <p>Select a matching subject to see its schedule.</p>
           )}
         </section>
       </div>
@@ -631,10 +659,24 @@ export function Subjects() {
     </>
   );
 }
+const NoteBody = lazy(() => import("./NoteBody"));
+function ResourceNote({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <details onToggle={(e) => setExpanded(e.currentTarget.open)}>
+      <summary>Read note</summary>
+      {expanded && (
+        <Suspense fallback={<p>Opening note…</p>}>
+          <NoteBody text={text} />
+        </Suspense>
+      )}
+    </details>
+  );
+}
 export function Resources() {
   const a = useApp(),
-    [q, Q] = useState(""),
-    [type, T] = useState("All");
+    [q, Q] = usePlannerState("resource-query", ""),
+    [type, T] = usePlannerState("resource-type", "All");
   const list = a.rows
     .filter(
       (r) =>
@@ -657,11 +699,17 @@ export function Resources() {
     <>
       <div className="toolbar">
         <input
+          type="search"
+          aria-label="Search resources"
           placeholder="Search notes, files and tags"
           value={q}
           onChange={(e) => Q(e.target.value)}
         />
-        <select value={a.selected} onChange={(e) => a.select(e.target.value)}>
+        <select
+          aria-label="Resource subject"
+          value={a.selected}
+          onChange={(e) => a.select(e.target.value)}
+        >
           <option value="">All subjects</option>
           {a.classes.map((c) => (
             <option key={c.id} value={c.code}>
@@ -680,7 +728,9 @@ export function Resources() {
         ))}
       </div>
       <section>
-        <h2>{list.length} resources</h2>
+        <h2>
+          {list.length} {list.length === 1 ? "resource" : "resources"}
+        </h2>
         {!list.length && (q || type !== "All" || a.selected) && (
           <button
             onClick={() => {
@@ -709,20 +759,7 @@ export function Resources() {
               <p>
                 {r.type} · {fmt(r.date)} {r.tags}
               </p>
-              {r.notes && (
-                <details>
-                  <summary>Read note</summary>
-                  <div className="md">
-                    <Markdown
-                      remarkPlugins={[gfm]}
-                      skipHtml
-                      components={{ img: () => null }}
-                    >
-                      {r.notes}
-                    </Markdown>
-                  </div>
-                </details>
-              )}
+              {r.notes && <ResourceNote text={r.notes} />}
             </div>
             {a.tasks.some((t) => t.id === r.task) && (
               <button

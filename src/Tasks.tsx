@@ -1,3 +1,4 @@
+import { usePlannerState } from "./usePlannerState";
 import { useState, useMemo } from "react";
 import {
   useReactTable,
@@ -46,25 +47,38 @@ function QuickDone({ t }: { t: Row }) {
       disabled={a.saving || a.term.archived || t.status === "Cancelled"}
       onChange={() => {
         const status = done(t) ? "In progress" : "Completed";
-        a.put({
+        const after = {
           ...t,
           status,
           finished: done(t) ? "" : a.now,
           updated: a.now,
           history: [...(t.history || []), { date: a.now, status }],
-        })
-          .then(() => a.message(t.title + " · " + status))
+        };
+        a.put(after)
+          .then(() => a.message(t.title + " · " + status, { before: t, after }))
           .catch(() => {});
       }}
     />
   );
 }
-export function TaskLine({ t }: { t: Row }) {
+export function TaskLine({
+  t,
+  onPick,
+}: {
+  t: Row;
+  onPick?: (id: string) => void;
+}) {
   const a = useApp();
   return (
     <div className="entry task-line">
       <QuickDone t={t} />
-      <button className="plain grow" onClick={() => a.open("task", t)}>
+      <button
+        className="plain grow"
+        onClick={() => {
+          onPick?.(t.id);
+          a.open("task", t);
+        }}
+      >
         {t.title}
       </button>
       {a.tag(t.code)}
@@ -74,7 +88,7 @@ export function TaskLine({ t }: { t: Row }) {
     </div>
   );
 }
-function Card({ t }: { t: Row }) {
+function Card({ t, onPick }: { t: Row; onPick: (id: string) => void }) {
   const a = useApp(),
     { setNodeRef, listeners, attributes, transform } = useDraggable({
       id: t.id,
@@ -85,7 +99,10 @@ function Card({ t }: { t: Row }) {
       {...attributes}
       {...listeners}
       className="drag"
-      onClick={() => a.open("task", t)}
+      onClick={() => {
+        onPick?.(t.id);
+        a.open("task", t);
+      }}
       style={{
         transform: transform
           ? "translate(" + transform.x + "px," + transform.y + "px)"
@@ -99,7 +116,15 @@ function Card({ t }: { t: Row }) {
     </button>
   );
 }
-function Lane({ status, list }: { status: string; list: Row[] }) {
+function Lane({
+  status,
+  list,
+  onPick,
+}: {
+  status: string;
+  list: Row[];
+  onPick: (id: string) => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
     <div className={"lane " + (isOver ? "active" : "")} ref={setNodeRef}>
@@ -107,7 +132,7 @@ function Lane({ status, list }: { status: string; list: Row[] }) {
         {status} · {list.length}
       </b>
       {list.map((t) => (
-        <Card key={t.id} t={t} />
+        <Card onPick={onPick} key={t.id} t={t} />
       ))}
     </div>
   );
@@ -115,14 +140,17 @@ function Lane({ status, list }: { status: string; list: Row[] }) {
 export function Tasks() {
   const a = useApp(),
     { tasks, classes, open, selected, select, now, term } = a;
-  const [view, V] = useState(() =>
+  const [view, V] = usePlannerState<string>(
+      "task-view",
       matchMedia("(max-width: 800px)").matches ? "List" : "Table",
     ),
-    [q, Q] = useState(""),
-    [filter, F] = useState("Active"),
+    [q, Q] = usePlannerState("task-query", ""),
+    [filter, F] = usePlannerState("task-filter", "Active"),
     [choice, C] = useState<string[]>([]),
-    [sort, S] = useState<SortingState>([{ id: "due", desc: false }]),
-    [focus, H] = useState("");
+    [sort, S] = usePlannerState<SortingState>("task-sort", [
+      { id: "due", desc: false },
+    ]),
+    [focus, H] = usePlannerState("task-focus", "");
   const list = useMemo(
     () =>
       tasks.filter(
@@ -274,11 +302,17 @@ export function Tasks() {
           </button>
         ))}
         <input
+          type="search"
+          aria-label="Search tasks"
           placeholder="Search tasks"
           value={q}
           onChange={(e) => Q(e.target.value)}
         />
-        <select value={selected} onChange={(e) => select(e.target.value)}>
+        <select
+          aria-label="Task subject"
+          value={selected}
+          onChange={(e) => select(e.target.value)}
+        >
           <option value="">All subjects</option>
           {classes.map((c) => (
             <option key={c.id} value={c.code}>
@@ -286,13 +320,29 @@ export function Tasks() {
             </option>
           ))}
         </select>
-        <select value={filter} onChange={(e) => F(e.target.value)}>
+        <select
+          aria-label="Task status"
+          value={filter}
+          onChange={(e) => F(e.target.value)}
+        >
           {["Active", "All", "Overdue", "Exams", "Projects", ...statuses].map(
             (s) => (
               <option key={s}>{s}</option>
             ),
           )}
         </select>
+        {(q || selected || filter !== "Active") && (
+          <button
+            onClick={() => {
+              Q("");
+              F("Active");
+              select("");
+              C([]);
+            }}
+          >
+            Reset filters
+          </button>
+        )}
         {choice.length > 0 && (
           <select
             value=""
@@ -314,7 +364,17 @@ export function Tasks() {
       </div>
       {!list.length ? (
         <div className="card">
-          No matching tasks. Try All or add a requirement.
+          No matching tasks.{" "}
+          <button
+            onClick={() => {
+              Q("");
+              F("All");
+              select("");
+              C([]);
+            }}
+          >
+            Show all tasks
+          </button>
         </div>
       ) : view === "Board" ? (
         <DndContext
@@ -330,6 +390,7 @@ export function Tasks() {
           <div className="board">
             {statuses.map((s) => (
               <Lane
+                onPick={H}
                 key={s}
                 status={s}
                 list={list.filter((t) => t.status === s)}
@@ -385,7 +446,7 @@ export function Tasks() {
           )}
           {ordered.map((t) => (
             <div key={t.id}>
-              <TaskLine t={t} />
+              <TaskLine t={t} onPick={H} />
               {view === "Timeline" && (
                 <div className="bar">
                   <div
@@ -406,7 +467,7 @@ export function Tasks() {
         </section>
       )}
       {active && (
-        <section>
+        <section className="task-detail" aria-label="Selected task">
           <div className="line">
             {a.tag(active.code)}
             <h2 className="grow">{active.title}</h2>

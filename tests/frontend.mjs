@@ -46,7 +46,7 @@ try {
     .first()
     .waitFor();
   await fits("calendar");
-  await click("Today");
+  await p.locator(".mobile-tabs").getByText("Today", { exact: true }).click();
   await p.locator(".exam-count").waitFor();
   await fits("today");
   await click("Plan review");
@@ -60,6 +60,7 @@ try {
   assert(data.rows.some((r) => r.kind === "session" && r.task === exam.id));
   await click("Subjects");
   await p.getByLabel("Search subjects").fill("IT-121");
+  await click("Expand all");
   await click("Collapse all");
   await fits("subjects");
   await click("Expand all");
