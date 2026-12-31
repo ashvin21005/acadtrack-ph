@@ -1,6 +1,5 @@
 name: Verify and publish AcadTrack
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -11,21 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: node_modules/.bin/tsc --noEmit
-      - run: node_modules/.bin/playwright install --with-deps chromium
-      - run: bash tests/browser.sh
+    uses: ./.github/workflows/ci.yml
   deploy:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PAGES_DEPLOY_ENABLED == 'true'
